@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 1.04 — 2026-11-30
+
+- **Doigt maintenu 0,4 s sans bouger = appui continu** (RemoteView.holdPress, désactivé si « appui long = clic droit » est actif) : permet le défilement de la fréquence avec les flèches d'accord de HamRadioLink 1.38. versionCode 11.
+
 ## 1.03 — 2026-11-30
 
 - **Fréquence au clavier entièrement dans l'application** : plus aucune dépendance à une version de HamRadioLink (la 1.02 demandait la 1.37). L'application règle l'afficheur chiffre par chiffre avec la molette (butée basse 30 kHz puis montée jusqu'à la valeur) ; valable pour les dispositions d'origine du FT-2000 et du FTdx10. Les messages Y / K / Z ne sont plus utilisés.

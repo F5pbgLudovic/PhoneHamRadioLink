@@ -1,4 +1,4 @@
-# PhoneHamRadioLink 1.03 — aide (français) — @F5PBG 2026
+# PhoneHamRadioLink 1.04 — aide (français) — @F5PBG 2026
 
 Télécommande **Android** de [HamRadioLink](https://github.com/F5pbgLudovic/HamRadioLink) (1.34 ou plus, à télécharger sur https://github.com/F5pbgLudovic/HamRadioLink/releases/latest) par Wi-Fi : face avant du poste en paysage, son de réception, émission. Essais en réel : FT-2000 (réception), FTdx10 (réception et émission).
 
@@ -12,6 +12,7 @@ Télécommande **Android** de [HamRadioLink](https://github.com/F5pbgLudovic/Ham
 ## Utilisation
 - **Un doigt** : toucher = clic ; glisser = potentiomètres et curseurs ; **appui long = clic droit** (verrou d'un organe, menus). **Deux doigts, glisser vertical** = molette (fréquence, etc.).
 - Les menus qui s'ouvriraient sur le PC s'affichent en liste sur le téléphone.
+- **Doigt maintenu** (0,4 s, sans bouger) : l'appui est envoyé tout de suite et tenu jusqu'au lever du doigt, ce qui fait défiler la fréquence avec les flèches d'accord de HamRadioLink **1.38** ; sans effet si l'option « appui long = clic droit » est activée.
 - **Barre de gauche** : touche du poste (choix du poste ouvert dans HamRadioLink), **Son** actif/coupé, **Réglages**, état de la liaison, **sigle rond** = couper l'application (confirmation), **PTT** (maintenir pour émettre).
 - **Verrou** : appui long sur la touche du poste > *Verrouiller l'application*. Tout est alors ignoré (image, PTT, Son, Réglages, arrêt, touche Retour) ; la touche devient orange ; **appui long dessus = déverrouiller**. Le verrou est mémorisé.
 - **Son écran éteint** : un service au premier plan (notification avec bouton Arrêter) garde la liaison et le son ; l'image est coupée en arrière-plan et le PTT relâché.

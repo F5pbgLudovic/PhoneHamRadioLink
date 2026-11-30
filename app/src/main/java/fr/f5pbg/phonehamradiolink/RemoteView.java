@@ -46,6 +46,8 @@ class RemoteView extends View {
     int mode2;                    // deux doigts : 0 indécis, 1 zoom, 2 molette
     float x0, y0, lastX, lastY, d0, lastDist, lastFx, lastFy, acc;
     long lastMove;
+    // doigt maintenu sans bouger (option clic droit coupée) : appui envoyé tout de suite, relâché au lever du doigt (flèches d accord : défilement)
+    final Runnable holdPress = new Runnable() { @Override public void run() { if (down && !sentDown && !multi && !panning && zoom <= 1.02f) { send(0, x0, y0, 0); sentDown = true; } } };
     final Runnable longPress = new Runnable() {
         @Override public void run() {
             if (longRight && down && !sentDown && !multi && !panning) { longDone = true; send(3, x0, y0, 0); performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); }
@@ -134,15 +136,15 @@ class RemoteView extends View {
     private static float dist(MotionEvent e) { float dx = e.getX(0) - e.getX(1), dy = e.getY(0) - e.getY(1); return (float) Math.hypot(dx, dy); }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
-        if (locked) { h.removeCallbacks(longPress); down = false; sentDown = false; multi = false; panning = false; return true; }
+        if (locked) { h.removeCallbacks(longPress); h.removeCallbacks(holdPress); down = false; sentDown = false; multi = false; panning = false; return true; }
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 down = true; sentDown = false; longDone = false; multi = false; panning = false; acc = 0;
                 x0 = lastX = e.getX(); y0 = lastY = e.getY();
-                if (longRight) h.postDelayed(longPress, 550);
+                if (longRight) h.postDelayed(longPress, 550); else h.postDelayed(holdPress, 400);
                 return true;
             case MotionEvent.ACTION_POINTER_DOWN:
-                h.removeCallbacks(longPress);
+                h.removeCallbacks(longPress); h.removeCallbacks(holdPress);
                 if (!multi) {
                     if (sentDown) send(2, e.getX(0), e.getY(0), 0);
                     multi = true; sentDown = false; panning = false; mode2 = 0; acc = 0;
@@ -174,7 +176,7 @@ class RemoteView extends View {
                 if (!down || multi || longDone) return true;
                 if (!sentDown && !panning) {
                     if (Math.hypot(e.getX() - x0, e.getY() - y0) < slop) return true;
-                    h.removeCallbacks(longPress);
+                    h.removeCallbacks(longPress); h.removeCallbacks(holdPress);
                     if (zoom > 1.02f) { panning = true; lastX = e.getX(); lastY = e.getY(); }
                     else { send(0, x0, y0, 0); sentDown = true; }
                 }
@@ -188,7 +190,7 @@ class RemoteView extends View {
                 return true;
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL:
-                h.removeCallbacks(longPress);
+                h.removeCallbacks(longPress); h.removeCallbacks(holdPress);
                 if (down && !multi && !longDone && !panning) {
                     if (e.getActionMasked() == MotionEvent.ACTION_UP) {
                         if (!sentDown) {

@@ -1,4 +1,4 @@
-# PhoneHamRadioLink 1.03 — help (English) — @F5PBG 2026
+# PhoneHamRadioLink 1.04 — help (English) — @F5PBG 2026
 
 **Android** remote control for [HamRadioLink](https://github.com/F5pbgLudovic/HamRadioLink) (1.34 or later, download from https://github.com/F5pbgLudovic/HamRadioLink/releases/latest) over Wi-Fi: the radio front panel in landscape, receive audio, transmit. Tried on real radios: FT-2000 (receive), FTdx10 (receive and transmit).
 
@@ -12,6 +12,7 @@
 ## Use
 - **One finger**: tap = click; drag = knobs and sliders; **long press = right click** (lock a control, menus). **Two fingers, vertical drag** = mouse wheel (frequency, etc.).
 - Menus that would open on the PC are shown as a list on the phone.
+- **Finger held** (0.4 s, without moving): the press is sent at once and held until the finger lifts, which scrolls the frequency with HamRadioLink **1.38** tuning arrows; no effect if the "long press = right click" option is on.
 - **Left bar**: radio key (choose among the radios open in HamRadioLink), **Son** (sound) on/off, **Réglages** (settings), link status, **round power icon** = quit the app (confirmation), **PTT** (hold to transmit).
 - **Lock**: long press the radio key > *Verrouiller l'application* (lock). Everything is then ignored (image, PTT, sound, settings, quit, Back key); the key turns orange; **long press it to unlock**. The lock is remembered.
 - **Sound with the screen off**: a foreground service (notification with a Stop button) keeps the link and the audio; the picture stops in the background and PTT is released.
