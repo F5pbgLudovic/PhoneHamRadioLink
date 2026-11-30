@@ -29,5 +29,8 @@ Une mise à jour ne fonctionne que si l'APK est signé avec la même clé que l'
 ## Sécurités
 PTT relâché si le téléphone ne renouvelle plus l'appui (1,2 s), si la liaison tombe, si l'appli quitte l'écran ou si le serveur s'arrête ; le mot de passe ne circule pas (défi HMAC-SHA256) ; refusés à distance : éteindre le poste, MENU, Mesure ROS. La liaison n'est **pas chiffrée** : réseau local seulement.
 
+## Voir aussi
+Programme Windows [WebHamRadioLink](https://github.com/F5pbgLudovic/WebHamRadioLink) : même serveur, accès par Internet chiffré (TLS). Si HamRadioLink 1.36 a un **identifiant** ou « TLS seulement », cette application Android ne peut plus s'y connecter : laisser l'identifiant vide et la liaison en clair (réseau local).
+
 ## Limites
 **L'émission reste à valider** (essayée avec le FTdx10 : commencer sur une charge ou à faible puissance) ; non essayé : FT-2000 en émission, écoute de plusieurs heures, autres postes. Seul le poste affiché dans HamRadioLink est visible. Image = capture de la fenêtre : plus elle est grande, plus l'image est nette.

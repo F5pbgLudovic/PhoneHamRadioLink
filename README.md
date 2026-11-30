@@ -29,6 +29,8 @@ Java seulement, aucune bibliothèque tierce. JDK 17, SDK Android 34, Gradle 8.x 
 ## Limites
 Essais en réel : FT-2000 (réception) et FTdx10 (réception et émission). **L'émission reste à valider** : essayez d'abord avec une charge ou à faible puissance. Les autres postes de HamRadioLink n'ont pas été essayés. Seul le poste affiché dans HamRadioLink est visible. L'image est une capture de la fenêtre.
 
+**Important** : si vous avez renseigné un **identifiant** dans HamRadioLink (1.36) ou coché **TLS seulement**, l'application Android ne peut plus se connecter (laissez l'identifiant vide, liaison en clair sur le réseau local). Pour un accès **par Internet chiffré**, utilisez le programme Windows [WebHamRadioLink](https://github.com/F5pbgLudovic/WebHamRadioLink).
+
 Licence **GNU GPL v3** — voir [LICENSE](LICENSE) et [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). **73 de F5PBG.**
 
 ---
@@ -60,5 +62,7 @@ Java only, no third-party library. JDK 17, Android SDK 34, Gradle 8.x: `gradle a
 
 ## Limits
 Tried on real radios: FT-2000 (receive) and FTdx10 (receive and transmit). **Transmit still has to be validated**: try it first on a dummy load or at low power. Other HamRadioLink radios have not been tried. Only the radio displayed in HamRadioLink is visible. The picture is a capture of the window.
+
+**Important**: if you set a **user name** in HamRadioLink (1.36) or ticked **TLS only**, the Android app can no longer connect (leave the user name empty, plain link on the local network). For **encrypted Internet access** use the Windows program [WebHamRadioLink](https://github.com/F5pbgLudovic/WebHamRadioLink).
 
 **GNU GPL v3** licence — see [LICENSE](LICENSE) and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). **73 de F5PBG.**

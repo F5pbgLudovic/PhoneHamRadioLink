@@ -29,5 +29,8 @@ An update only works if the APK is signed with the same key as the installed app
 ## Safety
 PTT is released if the phone stops renewing the press (1.2 s), if the link drops, if the app leaves the screen or if the server stops; the password never travels (HMAC-SHA256 challenge); refused remotely: power off, MENU, SWR measurement. The link is **not encrypted**: local network only.
 
+## See also
+Windows program [WebHamRadioLink](https://github.com/F5pbgLudovic/WebHamRadioLink): same server, encrypted Internet access (TLS). If HamRadioLink 1.36 has a **user name** or « TLS seulement » (TLS only), this Android app can no longer connect: leave the user name empty and the plain link (local network).
+
 ## Limits
 **Transmit still has to be validated** (tried with the FTdx10: start on a dummy load or at low power); not tried: FT-2000 transmitting, hours of listening, other radios. Only the radio displayed in HamRadioLink is visible. The picture is a capture of the window: the larger it is, the sharper the picture.
