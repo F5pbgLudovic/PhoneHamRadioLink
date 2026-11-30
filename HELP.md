@@ -1,6 +1,6 @@
 # PhoneHamRadioLink 1.00 — help (English) — @F5PBG 2026
 
-**Android** remote control for [HamRadioLink](https://github.com/F5pbgLudovic/HamRadioLink) (1.34 or later, download from https://github.com/F5pbgLudovic/HamRadioLink/releases/latest) over Wi-Fi: the radio front panel in landscape, receive audio, transmit. Tried with the FT-2000 and the FTdx10 (FTdx10: virtual radio only).
+**Android** remote control for [HamRadioLink](https://github.com/F5pbgLudovic/HamRadioLink) (1.34 or later, download from https://github.com/F5pbgLudovic/HamRadioLink/releases/latest) over Wi-Fi: the radio front panel in landscape, receive audio, transmit. Tried on real radios: FT-2000 (receive), FTdx10 (receive and transmit).
 
 ![Front panel](docs/face-avant.png)
 
@@ -30,4 +30,4 @@ An update only works if the APK is signed with the same key as the installed app
 PTT is released if the phone stops renewing the press (1.2 s), if the link drops, if the app leaves the screen or if the server stops; the password never travels (HMAC-SHA256 challenge); refused remotely: power off, MENU, SWR measurement. The link is **not encrypted**: local network only.
 
 ## Limits
-Not tried: real transmission, FT-2000 transmitting, hours of listening. Only the radio displayed in HamRadioLink is visible. The picture is a capture of the window: the larger it is, the sharper the picture.
+**Transmit still has to be validated** (tried with the FTdx10: start on a dummy load or at low power); not tried: FT-2000 transmitting, hours of listening, other radios. Only the radio displayed in HamRadioLink is visible. The picture is a capture of the window: the larger it is, the sharper the picture.

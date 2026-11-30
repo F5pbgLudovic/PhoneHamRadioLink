@@ -27,7 +27,7 @@ Mode d'emploi détaillé : [AIDE.md](AIDE.md) (français) · [HELP.md](HELP.md) 
 Java seulement, aucune bibliothèque tierce. JDK 17, SDK Android 34, Gradle 8.x : `gradle assembleRelease` (ou `build.ps1` sous Windows, qui lit le dossier `jdk\` + `gradle\` + `sdk\` de la variable `PHR_TOOLCHAIN` et crée une clé de signature locale au premier lancement). Créez `local.properties` avec `sdk.dir=...`. Une mise à jour n'est acceptée par Android que si l'APK est signé avec la **même clé** que l'appli installée : gardez votre fichier `.jks`.
 
 ## Limites
-Non essayé : émission réelle sur tous les postes (essais : FT-2000 en réception, FTdx10 avec le poste virtuel). Seul le poste affiché dans HamRadioLink est visible. L'image est une capture de la fenêtre.
+Essais en réel : FT-2000 (réception) et FTdx10 (réception et émission). **L'émission reste à valider** : essayez d'abord avec une charge ou à faible puissance. Les autres postes de HamRadioLink n'ont pas été essayés. Seul le poste affiché dans HamRadioLink est visible. L'image est une capture de la fenêtre.
 
 Licence **GNU GPL v3** — voir [LICENSE](LICENSE) et [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). **73 de F5PBG.**
 
@@ -59,6 +59,6 @@ Detailed manual: [HELP.md](HELP.md) (English) · [AIDE.md](AIDE.md) (français).
 Java only, no third-party library. JDK 17, Android SDK 34, Gradle 8.x: `gradle assembleRelease` (or `build.ps1` on Windows, which reads the `jdk\` + `gradle\` + `sdk\` folder given by the `PHR_TOOLCHAIN` variable and creates a local signing key on first run). Create `local.properties` with `sdk.dir=...`. Android only accepts an update if the APK is signed with the **same key** as the installed app: keep your `.jks` file.
 
 ## Limits
-Not tried: real transmission on every radio (tested: FT-2000 receiving, FTdx10 with the virtual radio). Only the radio displayed in HamRadioLink is visible. The picture is a capture of the window.
+Tried on real radios: FT-2000 (receive) and FTdx10 (receive and transmit). **Transmit still has to be validated**: try it first on a dummy load or at low power. Other HamRadioLink radios have not been tried. Only the radio displayed in HamRadioLink is visible. The picture is a capture of the window.
 
 **GNU GPL v3** licence — see [LICENSE](LICENSE) and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). **73 de F5PBG.**

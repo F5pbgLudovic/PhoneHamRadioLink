@@ -1,6 +1,6 @@
 # PhoneHamRadioLink 1.00 — aide (français) — @F5PBG 2026
 
-Télécommande **Android** de [HamRadioLink](https://github.com/F5pbgLudovic/HamRadioLink) (1.34 ou plus, à télécharger sur https://github.com/F5pbgLudovic/HamRadioLink/releases/latest) par Wi-Fi : face avant du poste en paysage, son de réception, émission. Testée avec le FT-2000 et le FTdx10 (FTdx10 : poste virtuel seulement).
+Télécommande **Android** de [HamRadioLink](https://github.com/F5pbgLudovic/HamRadioLink) (1.34 ou plus, à télécharger sur https://github.com/F5pbgLudovic/HamRadioLink/releases/latest) par Wi-Fi : face avant du poste en paysage, son de réception, émission. Essais en réel : FT-2000 (réception), FTdx10 (réception et émission).
 
 ![Face avant](docs/face-avant.png)
 
@@ -30,4 +30,4 @@ Une mise à jour ne fonctionne que si l'APK est signé avec la même clé que l'
 PTT relâché si le téléphone ne renouvelle plus l'appui (1,2 s), si la liaison tombe, si l'appli quitte l'écran ou si le serveur s'arrête ; le mot de passe ne circule pas (défi HMAC-SHA256) ; refusés à distance : éteindre le poste, MENU, Mesure ROS. La liaison n'est **pas chiffrée** : réseau local seulement.
 
 ## Limites
-Non essayé : émission réelle, FT-2000 en émission, écoute de plusieurs heures. Seul le poste affiché dans HamRadioLink est visible. Image = capture de la fenêtre : plus elle est grande, plus l'image est nette.
+**L'émission reste à valider** (essayée avec le FTdx10 : commencer sur une charge ou à faible puissance) ; non essayé : FT-2000 en émission, écoute de plusieurs heures, autres postes. Seul le poste affiché dans HamRadioLink est visible. Image = capture de la fenêtre : plus elle est grande, plus l'image est nette.

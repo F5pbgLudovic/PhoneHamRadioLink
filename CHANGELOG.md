@@ -9,4 +9,5 @@ Première version publiée (@F5PBG 2026).
 - **Service au premier plan** : liaison et son gardés écran éteint (notification avec bouton Arrêter).
 - **Verrou** (appui long sur la touche du poste) et **sigle rond d'arrêt** avec confirmation.
 - **Mise à jour** : Réglages > onglet « Mise à jour » (automatique au démarrage au plus toutes les 6 h, ou recherche manuelle) depuis les releases de ce dépôt.
+- Essais en réel : FT-2000 (réception), FTdx10 (réception et émission) ; **émission à valider**.
 - Sécurité : défi-réponse HMAC-SHA256 (le mot de passe ne circule pas) ; liaison non chiffrée, réseau local seulement.
