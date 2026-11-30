@@ -1,4 +1,4 @@
-# PhoneHamRadioLink 1.01 — aide (français) — @F5PBG 2026
+# PhoneHamRadioLink 1.03 — aide (français) — @F5PBG 2026
 
 Télécommande **Android** de [HamRadioLink](https://github.com/F5pbgLudovic/HamRadioLink) (1.34 ou plus, à télécharger sur https://github.com/F5pbgLudovic/HamRadioLink/releases/latest) par Wi-Fi : face avant du poste en paysage, son de réception, émission. Essais en réel : FT-2000 (réception), FTdx10 (réception et émission).
 
@@ -31,7 +31,7 @@ Une mise à jour ne fonctionne que si l'APK est signé avec la même clé que l'
 - **Zoom** : deux doigts qui s'écartent (jusqu'à ×5), puis **un doigt déplace la vue** ; deux doigts qui glissent ensemble sans changer d'écart = molette ; en rapprochant les doigts jusqu'à ×1 la vue se recale. Vue agrandie, un glissé déplace l'image (le glisser de potentiomètre n'est plus possible : utiliser la molette à deux doigts ou revenir à ×1) ; un appui bref reste un clic. L'image est reçue en 1500 px de large : très agrandie, elle devient floue.
 - **Appui long = clic droit de HamRadioLink** : **désactivé par défaut** (un appui long ne verrouille plus un organe) ; l'interrupteur le réactive (verrou d'un organe, menus).
 - **Le verrou laisse le PTT actif** : interrupteur ; le verrouillage se fait toujours par appui long sur la touche du poste, mais le bouton PTT reste utilisable (les autres commandes sont ignorées).
-- **Fréquence au clavier** (HamRadioLink **1.37 ou plus**) : un **appui bref sur l'afficheur de fréquence** ouvre le clavier numérique : MHz avec le point (14.074), ou kHz (14074), ou Hz (14074000) ; le résultat en Hz s'affiche avant « Valider ». Un glissé sur l'afficheur garde l'ancien comportement.
+- **Fréquence au clavier** : un **appui bref sur l'afficheur de fréquence** ouvre le clavier numérique. **Fonction de l'application seule : aucune version particulière de HamRadioLink n'est nécessaire.** Saisie en MHz avec le point (14.074), ou kHz (14074), ou Hz (14074000) ; le résultat en Hz s'affiche avant « Valider ». L'application règle le poste chiffre par chiffre avec la molette de l'afficheur : le poste passe brièvement par 30 kHz puis arrive à la fréquence demandée. **Valable pour les dispositions d'origine du FT-2000 et du FTdx10** (un afficheur déplacé dans HamRadioLink ne serait pas retrouvé). L'appui bref ne sélectionne donc plus un chiffre (la molette à deux doigts reste possible) ; refusé pendant l'émission.
 
 ## Accès par Internet (TLS)
 Depuis la 1.01 : HamRadioLink **1.36 ou plus** > Serveur > Télécommande Android > **Accès par Internet chiffré (TLS)** (port 7822), identifiant facultatif, option « TLS seulement ». Sur la box, **rediriger ce port TCP** vers le PC du poste (jamais le port en clair) ; adresse changeante : nom d'hôte dynamique. Dans l'appli : adresse publique ou nom, **port TLS**, identifiant, mot de passe, **Liaison chiffrée (TLS)**.

@@ -1,10 +1,14 @@
 # Historique des versions
 
+## 1.03 — 2026-11-30
+
+- **Fréquence au clavier entièrement dans l'application** : plus aucune dépendance à une version de HamRadioLink (la 1.02 demandait la 1.37). L'application règle l'afficheur chiffre par chiffre avec la molette (butée basse 30 kHz puis montée jusqu'à la valeur) ; valable pour les dispositions d'origine du FT-2000 et du FTdx10. Les messages Y / K / Z ne sont plus utilisés.
+
 ## 1.02 — 2026-11-30
 
 - **Réglages > onglet « PTT / écran »** : PTT *maintenu* ou *un clic pour émettre, un clic pour recevoir* avec délai de sécurité de 30 s à 30 min (compte à rebours sur le bouton) ; **appui long = clic droit désactivé par défaut** (option) ; option **le verrou laisse le PTT actif**.
 - **Zoom à deux doigts** (jusqu'à ×5) et **déplacement à un doigt** ; molette = deux doigts qui glissent ensemble.
-- **Fréquence au clavier** : appui bref sur l'afficheur de fréquence (HamRadioLink **1.37 ou plus**) ; saisie en MHz, kHz ou Hz.
+- **Fréquence au clavier** : appui bref sur l'afficheur de fréquence (HamRadioLink **1.37 ou plus**, *remplacé en 1.03 par une saisie faite par l'application seule*) ; saisie en MHz, kHz ou Hz.
 
 ## 1.01 — 2026-11-30
 

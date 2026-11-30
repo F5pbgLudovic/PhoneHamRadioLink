@@ -1,4 +1,4 @@
-# PhoneHamRadioLink 1.01 — help (English) — @F5PBG 2026
+# PhoneHamRadioLink 1.03 — help (English) — @F5PBG 2026
 
 **Android** remote control for [HamRadioLink](https://github.com/F5pbgLudovic/HamRadioLink) (1.34 or later, download from https://github.com/F5pbgLudovic/HamRadioLink/releases/latest) over Wi-Fi: the radio front panel in landscape, receive audio, transmit. Tried on real radios: FT-2000 (receive), FTdx10 (receive and transmit).
 
@@ -31,7 +31,7 @@ An update only works if the APK is signed with the same key as the installed app
 - **Zoom**: two fingers moving apart (up to ×5), then **one finger pans the view**; two fingers sliding together without changing their spacing = mouse wheel; pinching back to ×1 re-centres the view. While zoomed, a drag pans the picture (knob dragging is not possible: use the two-finger wheel or go back to ×1); a short tap is still a click. The picture is received 1500 px wide: strongly zoomed, it gets blurry.
 - **Long press = HamRadioLink right click**: **off by default** (a long press no longer locks a control); the switch turns it back on (lock a control, menus).
 - **The lock leaves PTT active**: switch; locking is still done by a long press on the radio key, but the PTT button stays usable (other controls are ignored).
-- **Frequency by keypad** (HamRadioLink **1.37 or later**): a **short tap on the frequency display** opens the numeric keypad: MHz with the dot (14.074), or kHz (14074), or Hz (14074000); the result in Hz is shown before « Valider ». A drag on the display keeps the old behaviour.
+- **Frequency by keypad**: a **short tap on the frequency display** opens the numeric keypad. **App-only feature: no particular HamRadioLink version is needed.** Enter MHz with the dot (14.074), or kHz (14074), or Hz (14074000); the result in Hz is shown before « Valider ». The app sets the radio digit by digit with the display's mouse wheel: the radio briefly goes through 30 kHz then reaches the requested frequency. **Works for the original layouts of the FT-2000 and the FTdx10** (a display moved in HamRadioLink would not be found). A short tap therefore no longer selects a digit (the two-finger wheel still works); refused while transmitting.
 
 ## Internet access (TLS)
 Since 1.01: HamRadioLink **1.36 or later** > Serveur > Télécommande Android > **Accès par Internet chiffré (TLS)** (encrypted Internet access, port 7822), optional user name, « TLS seulement » (TLS only) option. On your router **forward this TCP port** to the radio PC (never the plain port); changing address: dynamic DNS host name. In the app: public address or name, **TLS port**, user name, password, **Liaison chiffrée (TLS)**.

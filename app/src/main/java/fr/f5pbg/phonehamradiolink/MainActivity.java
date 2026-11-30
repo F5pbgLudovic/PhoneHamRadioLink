@@ -126,6 +126,7 @@ public class MainActivity extends Activity implements Net.Listener {
         net.audioOn = sound;
         view.sender = (act, nx, ny, delta) -> net.touch(act, nx, ny, delta);
         view.longRight = sp.getBoolean("longright", false);
+        view.tapHook = (nx, ny) -> freqTap(nx, ny);
         if (getIntent() != null && getIntent().hasExtra("zoom")) view.setZoom(getIntent().getFloatExtra("zoom", 1f), getIntent().getFloatExtra("zcx", 0.5f), getIntent().getFloatExtra("zcy", 0.5f));
         if (getIntent() != null && getIntent().hasExtra("longright")) { view.longRight = getIntent().getBooleanExtra("longright", false); sp.edit().putBoolean("longright", view.longRight).apply(); }
         if (getIntent() != null && getIntent().hasExtra("lockptt")) sp.edit().putBoolean("lockptt", getIntent().getBooleanExtra("lockptt", false)).apply();
@@ -552,8 +553,34 @@ public class MainActivity extends Activity implements Net.Listener {
 
     @Override public void onError(String s) { runOnUiThread(() -> Toast.makeText(this, s, Toast.LENGTH_LONG).show()); }
 
-    // ---------------------------------------------------------------- saisie d'une fréquence (appui bref sur un afficheur de fréquence)
-    @Override public void onFreq(String id, String label, long hz) { runOnUiThread(() -> freqDialog(id, label, hz)); }
+    // ---------------------------------------------------------------- saisie d'une fréquence au clavier (entièrement dans l'application)
+    // Un appui bref sur un afficheur de fréquence ouvre le clavier. HamRadioLink n'offre pas de commande « régler la fréquence » à distance, mais
+    // son afficheur change de ±1 au chiffre visé à chaque cran de molette : l'application descend d'abord le chiffre des 10 MHz jusqu'à la butée basse
+    // (30 kHz, valeur connue) puis remonte chiffre par chiffre jusqu'à la fréquence demandée. Valable pour les dispositions d'origine du FT-2000 et du FTdx10.
+    static final class Disp {
+        final String id; final float x, y, w, h;      // zone de l'afficheur, en unités de conception de HamRadioLink
+        Disp(String id, float x, float y, float w, float h) { this.id = id; this.x = x; this.y = y; this.w = w; this.h = h; }
+    }
+    static final float DESIGN_W = 1860f, DESIGN_H = 862f, DESIGN_TOP = 118f;       // face avant : 1860 x 862 unités, 118 = hauteur de l'en-tête retranchée
+    static final java.util.Map<String, Disp[]> DISPLAYS = new java.util.HashMap<>();
+    static final java.util.Map<String, Long> MAX_HZ = new java.util.HashMap<>();
+    static {
+        DISPLAYS.put("ftdx10", new Disp[]{new Disp("fa", 244, 150, 640, 150), new Disp("fb", 894, 150, 336, 150)});
+        DISPLAYS.put("ft2000", new Disp[]{new Disp("fa", 244, 150, 560, 150), new Disp("fb", 814, 150, 416, 150)});
+        MAX_HZ.put("ftdx10", 75000000L);
+        MAX_HZ.put("ft2000", 60000000L);
+    }
+    volatile boolean freqBusy;
+
+    boolean freqTap(float nx, float ny) {
+        Disp[] ds = DISPLAYS.get(curKey);
+        if (ds == null || freqBusy || keyed || pttOn) return false;
+        for (Disp d : ds) {
+            float x0 = d.x / DESIGN_W, x1 = (d.x + d.w) / DESIGN_W, y0 = (d.y - DESIGN_TOP) / DESIGN_H, y1 = (d.y + d.h - DESIGN_TOP) / DESIGN_H;
+            if (nx >= x0 && nx <= x1 && ny >= y0 && ny <= y1) { final Disp dd = d; runOnUiThread(() -> freqDialog(dd)); return true; }
+        }
+        return false;
+    }
 
     /** MHz avec séparateur (14.074 ou 14,074) ; sans séparateur : 1 à 3 chiffres = MHz, 4 à 6 = kHz, 7 ou plus = Hz. Renvoie -1 si illisible. */
     static long parseFreq(String s) {
@@ -570,47 +597,80 @@ public class MainActivity extends Activity implements Net.Listener {
 
     static String grouped(long hz) { return String.format(java.util.Locale.FRANCE, "%,d", hz).replace('\u202f', ' '); }
 
-    void freqDialog(final String id, String label, long hz) {
-        float d = getResources().getDisplayMetrics().density;
+    void freqDialog(final Disp d) {
+        final float dp = getResources().getDisplayMetrics().density;
+        final long max = MAX_HZ.containsKey(curKey) ? MAX_HZ.get(curKey) : 60000000L;
         final EditText et = new EditText(this);
         et.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         et.setSingleLine();
         et.setTextSize(26);
+        et.setHint("ex. 7.100");
         et.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI | android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
-        et.setText(String.format(java.util.Locale.US, "%.6f", hz / 1e6));
-        et.selectAll();
         final TextView prev = new TextView(this);
         prev.setTextSize(15);
-        prev.setPadding(0, (int) (6 * d), 0, 0);
+        prev.setPadding(0, (int) (6 * dp), 0, 0);
         TextView help = new TextView(this);
-        help.setText("MHz avec le point (14.074), ou kHz (14074), ou Hz (14074000).");
+        help.setText("MHz avec le point (14.074), ou kHz (14074), ou Hz (14074000).\nLe poste passe brièvement par 30 kHz avant d'arriver à la fréquence (quelques secondes ; FT-2000 et FTdx10).");
         help.setTextSize(11);
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
-        l.setPadding((int) (20 * d), (int) (10 * d), (int) (20 * d), 0);
+        l.setPadding((int) (20 * dp), (int) (10 * dp), (int) (20 * dp), 0);
         l.addView(et); l.addView(prev); l.addView(help);
         final android.text.TextWatcher tw = new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
-            @Override public void afterTextChanged(android.text.Editable s) { long f = parseFreq(s.toString()); prev.setText(f >= 1000 ? "= " + grouped(f) + " Hz" : "valeur illisible"); }
+            @Override public void afterTextChanged(android.text.Editable s) {
+                long f = parseFreq(s.toString());
+                prev.setText(f < 0 ? "" : f < 30000 || f > max ? "hors limites (30 kHz à " + grouped(max) + " Hz)" : "= " + grouped(f) + " Hz");
+            }
         };
         et.addTextChangedListener(tw);
-        tw.afterTextChanged(et.getText());
-        final AlertDialog dlg = new AlertDialog.Builder(this).setTitle("Fréquence " + label)
+        final AlertDialog dlg = new AlertDialog.Builder(this).setTitle("Fréquence " + (d.id.equals("fa") ? "VFO A" : "VFO B"))
                 .setView(l).setPositiveButton("Valider", null).setNegativeButton("Annuler", null)
                 .setOnDismissListener(x -> immersive()).create();
         dlg.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
         dlg.show();
         final Runnable ok = () -> {
             long f = parseFreq(et.getText().toString());
-            if (f < 1000) { Toast.makeText(this, "Fréquence illisible", Toast.LENGTH_SHORT).show(); return; }
-            net.sendFreq(id, f);
+            if (f < 30000 || f > max) { Toast.makeText(this, "Fréquence hors limites", Toast.LENGTH_SHORT).show(); return; }
             dlg.dismiss();
+            setFreq(d, f);
         };
         dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> ok.run());
         et.setOnEditorActionListener((v, a, ev) -> { ok.run(); return true; });
     }
 
+    /** Centres des 8 chiffres de l'afficheur, en unités de conception (même calcul que l'afficheur de HamRadioLink). */
+    static float[] digitCenters(Disp d) {
+        float fsz = Math.min(0.60f * d.h, (d.w - 24f) / 5.1f), dw = fsz * 0.56f, dot = fsz * 0.30f, total = dw * 8 + dot * 2, x = d.w - total - 12f;
+        if (x < 6f) x = 6f;
+        float[] c = new float[8];
+        for (int i = 0; i < 8; i++) { c[i] = x + dw / 2f; x += dw; if (i < 7 && (7 - i) % 3 == 0) x += dot; }
+        return c;
+    }
+
+    void wheelDigit(Disp d, float[] c, int i, int dir) {
+        net.touch(4, (d.x + c[i]) / DESIGN_W, (d.y + d.h * 0.59f - DESIGN_TOP) / DESIGN_H, dir * 120);
+    }
+
+    void setFreq(final Disp d, final long hz) {
+        if (freqBusy) return;
+        if (!connected) { Toast.makeText(this, "Pas de liaison", Toast.LENGTH_SHORT).show(); return; }
+        freqBusy = true;
+        Toast.makeText(this, "Réglage de la fréquence…", Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            try {
+                float[] c = digitCenters(d);
+                for (int k = 0; k < 9 && !keyed && !pttOn; k++) { wheelDigit(d, c, 0, -1); Thread.sleep(30); }      // butée basse : 30 kHz
+                long rest = hz - 30000L, place = 10000000L;
+                for (int i = 0; i < 8; i++, place /= 10) {
+                    int n = (int) (rest / place); rest -= n * place;
+                    for (int k = 0; k < n && !keyed && !pttOn; k++) { wheelDigit(d, c, i, +1); Thread.sleep(30); }
+                }
+            } catch (InterruptedException e) { }
+            finally { freqBusy = false; }
+        }, "freq").start();
+    }
     // première connexion TLS : empreinte du certificat à comparer à celle de HamRadioLink
     @Override public boolean onTrust(String fp) {
         final java.util.concurrent.ArrayBlockingQueue<Boolean> q = new java.util.concurrent.ArrayBlockingQueue<>(1);

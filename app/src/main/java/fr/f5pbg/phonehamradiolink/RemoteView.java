@@ -21,6 +21,9 @@ import android.view.ViewConfiguration;
  */
 class RemoteView extends View {
     interface Sender { void touch(int act, float nx, float ny, int delta); }
+    /** Appui bref (sans déplacement) en coordonnées normalisées de l'image ; renvoie vrai si l'appui est traité (alors rien n'est envoyé au PC). */
+    interface TapHook { boolean onTap(float nx, float ny); }
+    TapHook tapHook;
     static final float MAX_ZOOM = 5f;
 
     Sender sender;
@@ -120,6 +123,14 @@ class RemoteView extends View {
         sender.touch(act, nx, ny, delta);
     }
 
+    private boolean consumeTap(float x, float y) {
+        if (tapHook == null || frame == null) return false;
+        computeDst();
+        float nx = (x - dst.left) / dst.width(), ny = (y - dst.top) / dst.height();
+        if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return false;
+        return tapHook.onTap(nx, ny);
+    }
+
     private static float dist(MotionEvent e) { float dx = e.getX(0) - e.getX(1), dy = e.getY(0) - e.getY(1); return (float) Math.hypot(dx, dy); }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
@@ -180,8 +191,10 @@ class RemoteView extends View {
                 h.removeCallbacks(longPress);
                 if (down && !multi && !longDone && !panning) {
                     if (e.getActionMasked() == MotionEvent.ACTION_UP) {
-                        if (!sentDown) send(0, x0, y0, 0);
-                        send(2, e.getX(), e.getY(), 0);
+                        if (!sentDown) {
+                            if (consumeTap(x0, y0)) { /* traité par l'application (saisie de fréquence) */ }
+                            else { send(0, x0, y0, 0); send(2, e.getX(), e.getY(), 0); }
+                        } else send(2, e.getX(), e.getY(), 0);
                     } else if (sentDown) send(2, e.getX(), e.getY(), 0);
                 }
                 if (zoom < 1.08f && zoom != 1f) { zoom = 1f; zcx = zcy = 0.5f; invalidate(); }      // presque revenu à x1 : on recale
