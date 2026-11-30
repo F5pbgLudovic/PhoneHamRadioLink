@@ -1,0 +1,14 @@
+# Sorties de compilation et fichiers locaux (jamais publiés)
+.gradle/
+build/
+app/build/
+dist/
+local.properties
+*.jks
+*.keystore
+*.apk
+*.zip
+_hors-github*/
+
+# Notes locales de reprise (non publiées)
+REPRISE.md

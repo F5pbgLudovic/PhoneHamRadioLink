@@ -1,0 +1,273 @@
+package fr.f5pbg.phonehamradiolink;
+
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.media.AudioAttributes;
+import android.media.AudioFormat;
+import android.media.AudioManager;
+import android.media.AudioRecord;
+import android.media.AudioTrack;
+import android.media.MediaRecorder;
+
+import java.io.DataInputStream;
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
+import java.net.Socket;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.LinkedBlockingQueue;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+
+/** Liaison TCP avec HamRadioLink (voir src\RemoteSrv.cs côté PC) : image, son de réception, touchers, PTT, micro. */
+class Net {
+    interface Listener {
+        void onState(String s, boolean connected);
+        void onFrame(Bitmap b);
+        void onInfo(Map<String, String> info);
+        void onMenu(String[] labels, boolean[] checked, boolean[] enabled);
+        void onError(String s);
+        void onKeyed(boolean keyed);
+    }
+
+    static final int RATE = 16000;
+    final Listener ui;
+    volatile boolean run;
+    volatile boolean audioOn = true;
+    String host, pw; int port;
+    Socket sock;
+    final LinkedBlockingQueue<byte[]> outQ = new LinkedBlockingQueue<>();
+    Thread thread;
+    AudioTrack track;
+    volatile boolean pttDown;
+    Thread pttThread, micThread;
+    volatile boolean micRun;
+
+    Net(Listener l) { ui = l; }
+
+    volatile boolean videoOn = true;
+
+    boolean isRunning() { return run; }
+
+    /** Ne relance pas la liaison si elle tourne déjà avec les mêmes réglages. */
+    void startIfNeeded(String h, int p, String password) {
+        if (run && h.equals(host) && p == port && password.equals(pw)) return;
+        start(h, p, password);
+    }
+
+    void start(String h, int p, String password) {
+        stop();
+        host = h; port = p; pw = password; run = true;
+        thread = new Thread(this::loop, "net");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    void stop() {
+        run = false;
+        ptt(false);
+        try { if (sock != null) sock.close(); } catch (Exception e) { }
+        stopTrack();
+    }
+
+    // ---------------------------------------------------------------- envoi
+    static byte[] msg(char type, byte[] d) {
+        int n = d == null ? 0 : d.length;
+        byte[] m = new byte[5 + n];
+        m[0] = (byte) type; m[1] = (byte) (n >> 24); m[2] = (byte) (n >> 16); m[3] = (byte) (n >> 8); m[4] = (byte) n;
+        if (n > 0) System.arraycopy(d, 0, m, 5, n);
+        return m;
+    }
+
+    void send(char type, byte[] d) {
+        if (outQ.size() > 60 && type == 'M') return;
+        outQ.offer(msg(type, d));
+    }
+
+    void touch(int act, float nx, float ny, int delta) {
+        ByteBuffer b = ByteBuffer.allocate(11).order(ByteOrder.LITTLE_ENDIAN);
+        b.put((byte) act).putFloat(nx).putFloat(ny);
+        b.put((byte) (delta >> 8)).put((byte) delta);
+        send('T', b.array());
+    }
+
+    void selectRadio(String key) { send('R', key.getBytes(StandardCharsets.UTF_8)); }
+
+    void pick(int idx) { send('Q', new byte[]{(byte) (idx >> 24), (byte) (idx >> 16), (byte) (idx >> 8), (byte) idx}); }
+
+    void setAudio(boolean on) {
+        audioOn = on;
+        send('A', new byte[]{(byte) (on ? 1 : 0)});
+        if (!on) stopTrack();
+    }
+
+    void setVideo(boolean on) { videoOn = on; send('V', new byte[]{(byte) (on ? 1 : 0)}); }
+
+    /** PTT maintenu : on renouvelle l'appui toutes les 350 ms (le PC relâche au bout de 1,2 s sans renouvellement). */
+    void ptt(boolean down) {
+        if (down == pttDown) return;
+        pttDown = down;
+        if (down) {
+            send('P', new byte[]{1});
+            pttThread = new Thread(() -> {
+                while (pttDown && run) {
+                    try { Thread.sleep(350); } catch (InterruptedException e) { return; }
+                    if (pttDown) send('P', new byte[]{1});
+                }
+            }, "ptt");
+            pttThread.setDaemon(true);
+            pttThread.start();
+            startMic();
+        } else {
+            stopMic();
+            outQ.offer(msg('P', new byte[]{0}));
+        }
+    }
+
+    void startMic() {
+        if (micRun) return;
+        micRun = true;
+        micThread = new Thread(() -> {
+            AudioRecord rec = null;
+            try {
+                int min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
+                rec = new AudioRecord(MediaRecorder.AudioSource.MIC, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(min, RATE / 2));
+                if (rec.getState() != AudioRecord.STATE_INITIALIZED) { ui.onError("Micro indisponible (autorisation refusée ?)"); return; }
+                rec.startRecording();
+                byte[] buf = new byte[640];
+                while (micRun && run) {
+                    int n = 0;
+                    while (n < buf.length && micRun) { int k = rec.read(buf, n, buf.length - n); if (k <= 0) break; n += k; }
+                    if (n == buf.length) send('M', buf.clone());
+                }
+            } catch (Exception e) {
+                ui.onError("Micro : " + e.getMessage());
+            } finally {
+                try { if (rec != null) { rec.stop(); rec.release(); } } catch (Exception e) { }
+                micRun = false;
+            }
+        }, "mic");
+        micThread.setDaemon(true);
+        micThread.start();
+    }
+
+    void stopMic() { micRun = false; }
+
+    // ---------------------------------------------------------------- son de réception
+    void playAudio(byte[] d, int n) {
+        if (!audioOn) return;
+        try {
+            if (track == null) {
+                int min = AudioTrack.getMinBufferSize(RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT);
+                track = new AudioTrack.Builder()
+                        .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                        .setAudioFormat(new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(RATE).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+                        .setBufferSizeInBytes(Math.max(min, RATE * 2 * 3 / 10))
+                        .setTransferMode(AudioTrack.MODE_STREAM).build();
+                track.play();
+            }
+            track.write(d, 0, n, AudioTrack.WRITE_NON_BLOCKING);   // tampon plein : le surplus est jeté, le retard reste borné
+        } catch (Exception e) { }
+    }
+
+    void stopTrack() {
+        AudioTrack t = track; track = null;
+        if (t != null) { try { t.stop(); t.release(); } catch (Exception e) { } }
+    }
+
+    // ---------------------------------------------------------------- boucle de connexion
+    void loop() {
+        while (run) {
+            Thread writer = null;
+            try {
+                ui.onState("Connexion à " + host + ":" + port + " …", false);
+                sock = new Socket();
+                sock.connect(new InetSocketAddress(host, port), 4000);
+                sock.setTcpNoDelay(true);
+                final OutputStream os = sock.getOutputStream();
+                outQ.clear();
+                writer = new Thread(() -> {
+                    try { while (true) { byte[] m = outQ.take(); os.write(m); os.flush(); } } catch (Exception e) { try { sock.close(); } catch (Exception e2) { } }
+                }, "net-w");
+                writer.setDaemon(true);
+                writer.start();
+                DataInputStream in = new DataInputStream(sock.getInputStream());
+                byte[] hd = new byte[5];
+                while (run) {
+                    in.readFully(hd);
+                    int n = ((hd[1] & 255) << 24) | ((hd[2] & 255) << 16) | ((hd[3] & 255) << 8) | (hd[4] & 255);
+                    if (n < 0 || n > 8 << 20) throw new Exception("message invalide");
+                    byte[] d = new byte[n];
+                    if (n > 0) in.readFully(d);
+                    handle((char) hd[0], d);
+                }
+            } catch (Exception e) {
+                if (run) ui.onState("Déconnecté : " + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()), false);
+            }
+            ptt(false);
+            try { if (sock != null) sock.close(); } catch (Exception e) { }
+            if (writer != null) writer.interrupt();
+            stopTrack();
+            for (int i = 0; i < 20 && run; i++) { try { Thread.sleep(100); } catch (InterruptedException e) { return; } }
+        }
+    }
+
+    void handle(char type, byte[] d) throws Exception {
+        switch (type) {
+            case 'C': {
+                Mac mac = Mac.getInstance("HmacSHA256");
+                mac.init(new SecretKeySpec(pw.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+                byte[] h = mac.doFinal(d);
+                byte[] name = (android.os.Build.MODEL == null ? "Android" : android.os.Build.MODEL).getBytes(StandardCharsets.UTF_8);
+                byte[] all = new byte[h.length + name.length];
+                System.arraycopy(h, 0, all, 0, h.length);
+                System.arraycopy(name, 0, all, h.length, name.length);
+                send('H', all);
+                break;
+            }
+            case 'O':
+                ui.onState("Connecté — " + new String(d, StandardCharsets.UTF_8), true);
+                if (audioOn) send('A', new byte[]{1});
+                if (!videoOn) send('V', new byte[]{0});
+                break;
+            case 'X':
+                ui.onState(new String(d, StandardCharsets.UTF_8), false);
+                ui.onError(new String(d, StandardCharsets.UTF_8));
+                throw new Exception(new String(d, StandardCharsets.UTF_8));
+            case 'F': {
+                Bitmap b = BitmapFactory.decodeByteArray(d, 0, d.length);
+                if (b != null) ui.onFrame(b);
+                break;
+            }
+            case 'S': playAudio(d, d.length); break;
+            case 'I': {
+                Map<String, String> m = new HashMap<>();
+                for (String line : new String(d, StandardCharsets.UTF_8).split("\n")) {
+                    int i = line.indexOf('=');
+                    if (i > 0) m.put(line.substring(0, i), line.substring(i + 1));
+                }
+                ui.onInfo(m);
+                break;
+            }
+            case 'U': {
+                String[] lines = new String(d, StandardCharsets.UTF_8).split("\n");
+                int c = 0;
+                for (String l : lines) if (l.length() >= 2) c++;
+                String[] lab = new String[c]; boolean[] chk = new boolean[c], en = new boolean[c];
+                int k = 0;
+                for (String l : lines) {
+                    if (l.length() < 2) continue;
+                    chk[k] = l.charAt(0) == '1'; en[k] = l.charAt(1) == '1'; lab[k] = l.substring(2); k++;
+                }
+                ui.onMenu(lab, chk, en);
+                break;
+            }
+            case 'E': ui.onError(new String(d, StandardCharsets.UTF_8)); break;
+            case 'T': ui.onKeyed(d.length > 0 && d[0] == '1'); break;
+        }
+    }
+}

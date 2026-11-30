@@ -1,0 +1,35 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'fr.f5pbg.phonehamradiolink'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'fr.f5pbg.phonehamradiolink'
+        minSdk 26
+        targetSdk 34
+        versionCode 5
+        versionName '1.00'
+    }
+    signingConfigs {
+        release {
+            storeFile file('../phonehamradiolink.jks')
+            storePassword 'phonehamradiolink'
+            keyAlias 'phonehamradiolink'
+            keyPassword 'phonehamradiolink'
+        }
+    }
+    buildTypes {
+        release {
+            if (file('../phonehamradiolink.jks').exists()) signingConfig signingConfigs.release
+            minifyEnabled false
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    lint { abortOnError false; checkReleaseBuilds false }
+}
+
+dependencies {
+}

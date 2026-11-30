@@ -1,0 +1,33 @@
+﻿# PhoneHamRadioLink 1.00 — aide (français) — @F5PBG 2026
+
+Télécommande **Android** de HamRadioLink (1.34 ou plus) par Wi-Fi : face avant du poste en paysage, son de réception, émission. Testée avec le FT-2000 et le FTdx10 (FTdx10 : poste virtuel seulement).
+
+![Face avant](docs/face-avant.png)
+
+## Mise en route
+1. **PC** : HamRadioLink > bouton **Serveur** > case **Télécommande Android** ; choisir le port (7820 par défaut) et un mot de passe (6 caractères au moins) ; OK. Le poste affiché dans HamRadioLink est celui que voit le téléphone (fenêtre ouverte, non réduite). Windows peut demander d'autoriser HamRadioLink dans le pare-feu.
+2. **Téléphone** : installer `PhoneHamRadioLink-1.00.apk` (autoriser les sources inconnues), ouvrir l'appli, **Réglages** : adresse IP du PC (ex. 192.168.0.1), port, mot de passe. Même réseau Wi-Fi que le PC.
+3. **Son de réception** : dans HamRadioLink, clic droit sur le bouton de volume (AF) > choisir la carte son du poste. **Émission** : clic droit sur PTT > carte son d'émission de ce poste.
+
+## Utilisation
+- **Un doigt** : toucher = clic ; glisser = potentiomètres et curseurs ; **appui long = clic droit** (verrou d'un organe, menus). **Deux doigts, glisser vertical** = molette (fréquence, etc.).
+- Les menus qui s'ouvriraient sur le PC s'affichent en liste sur le téléphone.
+- **Barre de gauche** : touche du poste (choix du poste ouvert dans HamRadioLink), **Son** actif/coupé, **Réglages**, état de la liaison, **sigle rond** = couper l'application (confirmation), **PTT** (maintenir pour émettre).
+- **Verrou** : appui long sur la touche du poste > *Verrouiller l'application*. Tout est alors ignoré (image, PTT, Son, Réglages, arrêt, touche Retour) ; la touche devient orange ; **appui long dessus = déverrouiller**. Le verrou est mémorisé.
+- **Son écran éteint** : un service au premier plan (notification avec bouton Arrêter) garde la liaison et le son ; l'image est coupée en arrière-plan et le PTT relâché.
+
+## Mise à jour
+Réglages > onglet **Mise à jour** : version installée, case **Mise à jour automatique** (au démarrage, au plus toutes les 6 h ; jamais si l'appli est verrouillée ou en émission), bouton **Rechercher**, bouton **Installer**. L'appli lit la dernière *release* du dépôt GitHub, télécharge l'APK puis Android demande de confirmer. À la première fois : autoriser « Installer des applis inconnues » pour PhoneHamRadioLink (page ouverte par l'appli) ; Google Play Protect peut proposer d'analyser l'appli.
+
+**Première mise à jour, pas à pas**
+1. Réglages > Mise à jour > **Rechercher** : l'appli indique « Nouvelle version X disponible ».
+2. **Installer** : la première fois, Android ouvre la page « Installation d'applis inconnues ». Activer **« Autoriser les applis de cette source »**, puis revenir en arrière (flèche en haut à gauche) et appuyer de nouveau sur **Installer**. Cette autorisation est un réglage de sécurité du téléphone : elle se donne à la main, une seule fois.
+3. Google **Play Protect** demande « Cette appli est inconnue de Play Protect » : **Analyser l'appli** (l'APK est envoyé à Google pour un contrôle de quelques secondes, aucune donnée du téléphone) ; « Ne pas installer l'appli » annule la mise à jour. La fenêtre peut revenir à chaque mise à jour.
+4. Confirmer **Installer / Mettre à jour** dans la fenêtre d'Android : l'appli se relance dans la nouvelle version, les réglages de connexion sont conservés.
+5. Si « Recherche impossible » s'affiche : pas de réseau, ou aucune version publiée sur le dépôt.
+Une mise à jour ne fonctionne que si l'APK est signé avec la même clé que l'appli installée.
+## Sécurités
+PTT relâché si le téléphone ne renouvelle plus l'appui (1,2 s), si la liaison tombe, si l'appli quitte l'écran ou si le serveur s'arrête ; le mot de passe ne circule pas (défi HMAC-SHA256) ; refusés à distance : éteindre le poste, MENU, Mesure ROS. La liaison n'est **pas chiffrée** : réseau local seulement.
+
+## Limites
+Non essayé : émission réelle, FT-2000 en émission, écoute de plusieurs heures. Seul le poste affiché dans HamRadioLink est visible. Image = capture de la fenêtre : plus elle est grande, plus l'image est nette.

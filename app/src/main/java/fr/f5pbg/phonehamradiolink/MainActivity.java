@@ -1,0 +1,478 @@
+package fr.f5pbg.phonehamradiolink;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.text.InputType;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowManager;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+public class MainActivity extends Activity implements Net.Listener {
+    Net net;
+    RemoteView view;
+    Button btnRadio, btnSound, btnSet, btnPtt;
+    TextView state;
+    SharedPreferences sp;
+    boolean sound = true, connected, keyed, hasPtt = true;
+    final List<String[]> radios = new ArrayList<>();
+    String curKey = "";
+    AlertDialog menuDlg; boolean setOpen, locked; String radioName = "";
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        sp = getSharedPreferences("remote", MODE_PRIVATE);
+        sound = sp.getBoolean("sound", true);
+        // réglage par lancement : am start -n ... -e host 192.168.1.20 --ei port 7820 -e pw motdepasse
+        if (getIntent() != null && getIntent().hasExtra("updurl")) sp.edit().putString("updurl", getIntent().getStringExtra("updurl")).apply();
+        if (getIntent() != null && getIntent().hasExtra("host")) {
+            sp.edit().putString("host", getIntent().getStringExtra("host")).putInt("port", getIntent().getIntExtra("port", 7820))
+                    .putString("pw", getIntent().getStringExtra("pw") == null ? "" : getIntent().getStringExtra("pw")).apply();
+        }
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        float d = getResources().getDisplayMetrics().density;
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.HORIZONTAL);
+        root.setBackgroundColor(Color.rgb(12, 15, 21));
+
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.VERTICAL);
+        bar.setPadding((int) (4 * d), (int) (4 * d), (int) (4 * d), (int) (4 * d));
+        root.addView(bar, new LinearLayout.LayoutParams((int) (92 * d), ViewGroup.LayoutParams.MATCH_PARENT));
+
+        btnRadio = mk("Poste", 14, Color.rgb(40, 50, 66));
+        btnRadio.setOnClickListener(v -> { if (!locked) chooseRadio(); });
+        btnRadio.setOnLongClickListener(v -> { if (locked) setLocked(false); else lockMenu(); return true; });
+        bar.addView(btnRadio, lp(d, 0, 1f));
+        btnSound = mk("", 14, Color.rgb(40, 50, 66));
+        btnSound.setOnClickListener(v -> { if (locked) return; sound = !sound; sp.edit().putBoolean("sound", sound).apply(); net.setAudio(sound); if (sound) LinkService.begin(this); showSound(); });
+        bar.addView(btnSound, lp(d, 0, 1f));
+        btnSet = mk("Réglages", 12, Color.rgb(40, 50, 66));
+        btnSet.setOnClickListener(v -> { if (!locked) settings(false); });
+        bar.addView(btnSet, lp(d, 0, 1f));
+        state = new TextView(this);
+        state.setTextColor(Color.rgb(160, 175, 195));
+        state.setTextSize(7);
+        state.setGravity(Gravity.CENTER);
+        bar.addView(state, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 0.5f));
+        // sigle rond « marche / arrêt » : couper l'application (avec confirmation)
+        View off = new View(this) {
+            final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            @Override protected void onDraw(android.graphics.Canvas c) {
+                float w = getWidth(), h = getHeight(), r = Math.min(w, h) / 2f - 2, cx = w / 2f, cy = h / 2f;
+                p.setStyle(android.graphics.Paint.Style.FILL); p.setColor(Color.rgb(40, 50, 66)); c.drawCircle(cx, cy, r, p);
+                p.setStyle(android.graphics.Paint.Style.STROKE); p.setColor(Color.rgb(255, 120, 100)); p.setStrokeWidth(r * 0.14f); p.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+                float q = r * 0.5f;
+                c.drawArc(cx - q, cy - q, cx + q, cy + q, -60, 300, false, p);
+                c.drawLine(cx, cy - q * 1.15f, cx, cy - q * 0.1f, p);
+            }
+        };
+        off.setOnClickListener(v -> { if (!locked) new AlertDialog.Builder(this).setTitle("Couper l'application ?")
+                .setPositiveButton("Couper", (dlg, w) -> quit()).setNegativeButton("Annuler", (dlg, w) -> immersive()).setOnCancelListener(dlg -> immersive()).show(); });
+        LinearLayout.LayoutParams op = new LinearLayout.LayoutParams((int) (46 * d), (int) (46 * d));
+        op.gravity = Gravity.CENTER_HORIZONTAL; op.setMargins(0, (int) (2 * d), 0, (int) (6 * d));
+        bar.addView(off, op);
+        btnPtt = mk("PTT\nmaintenir", 15, Color.rgb(150, 40, 30));
+        btnPtt.setOnTouchListener((v, e) -> {
+            if (locked) return true;
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    if (!connected || !hasPtt) { Toast.makeText(this, "Pas de liaison ou poste sans PTT", Toast.LENGTH_SHORT).show(); return true; }
+                    if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                        requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 1);
+                        return true;
+                    }
+                    v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+                    net.ptt(true);
+                    return true;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    net.ptt(false);
+                    return true;
+            }
+            return true;
+        });
+        bar.addView(btnPtt, lp(d, 0, 2.2f));
+
+        view = new RemoteView(this);
+        root.addView(view, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+        setContentView(root);
+
+        net = LinkService.get();
+        net.audioOn = sound;
+        view.sender = (act, nx, ny, delta) -> net.touch(act, nx, ny, delta);
+        showSound();
+        setLocked(sp.getBoolean("locked", false));
+        immersive();
+    }
+
+    /** Verrou : plus aucun toucher n'agit (image, PTT, son, réglages, arrêt) ; seul un appui long sur la touche du poste le lève. */
+    void setLocked(boolean l) {
+        locked = l;
+        sp.edit().putBoolean("locked", l).apply();
+        view.locked = l;
+        if (l) net.ptt(false);
+        float a = l ? 0.4f : 1f;
+        btnSound.setAlpha(a); btnSet.setAlpha(a); btnPtt.setAlpha(l || !hasPtt ? 0.4f : 1f); view.setAlpha(l ? 0.75f : 1f);
+        refreshRadioBtn();
+        if (l) Toast.makeText(this, "Application verrouillée : appui long sur la touche du poste pour déverrouiller", Toast.LENGTH_LONG).show();
+    }
+
+    void refreshRadioBtn() {
+        if (locked) {
+            btnRadio.setText("VERROUILLÉ\nappui long");
+            btnRadio.setTextSize(11);
+            paint(btnRadio, Color.rgb(200, 120, 0));
+        } else {
+            btnRadio.setText(radioName.isEmpty() ? "Poste" : radioName.replace(" ", "\n"));
+            btnRadio.setTextSize(radioName.length() > 10 ? 11 : 14);
+            paint(btnRadio, Color.rgb(40, 50, 66));
+        }
+    }
+
+    @Override public void onBackPressed() { if (!locked) super.onBackPressed(); }
+
+    LinearLayout.LayoutParams lp(float d, int h, float w) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h, w);
+        p.setMargins(0, (int) (3 * d), 0, (int) (3 * d));
+        return p;
+    }
+
+    Button mk(String t, int size, int color) {
+        Button b = new Button(this);
+        b.setText(t);
+        b.setTextSize(size);
+        b.setTextColor(Color.WHITE);
+        b.setAllCaps(false);
+        b.setPadding(2, 2, 2, 2);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(color);
+        g.setCornerRadius(10 * getResources().getDisplayMetrics().density);
+        b.setBackground(g);
+        return b;
+    }
+
+    void paint(Button b, int color) { ((GradientDrawable) b.getBackground()).setColor(color); }
+
+    void showSound() {
+        btnSound.setText(sound ? "Son\nactif" : "Son\ncoupé");
+        paint(btnSound, sound ? Color.rgb(30, 110, 60) : Color.rgb(40, 50, 66));
+    }
+
+    void immersive() {
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+    }
+
+    @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) immersive(); }
+
+    @Override protected void onResume() {
+        super.onResume();
+        String host = sp.getString("host", "");
+        if (host.isEmpty() || sp.getString("pw", "").isEmpty()) { if (!setOpen) { setOpen = true; settings(true); } return; }
+        LinkService.target = this;
+        if (sound) LinkService.begin(this);
+        if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 2);
+        net.setAudio(sound);
+        net.startIfNeeded(host, sp.getInt("port", 7820), sp.getString("pw", ""));
+        net.setVideo(true);
+        autoUpdate();
+        onState(LinkService.lastState.isEmpty() ? "Connexion…" : LinkService.lastState, LinkService.lastConnected);
+        if (LinkService.lastInfo != null) onInfo(LinkService.lastInfo);
+    }
+
+    @Override protected void onPause() {
+        super.onPause();
+        LinkService.target = null;
+        net.ptt(false);                       // jamais d'émission avec l'écran éteint ou l'appli cachée
+        if (sound && net.isRunning()) net.setVideo(false);      // le son continue (service au premier plan), plus d'image
+        else { net.stop(); LinkService.end(this); }
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] p, int[] r) {
+        if (r.length > 0 && r[0] != PackageManager.PERMISSION_GRANTED) Toast.makeText(this, "Sans autorisation du micro, l'émission est impossible", Toast.LENGTH_LONG).show();
+    }
+
+    // ---------------------------------------------------------------- dialogues
+    // ---------------------------------------------------------------- réglages : onglets « Cnx à HRlink » et « Mise à jour »
+    Updater.Info foundUpdate;
+    static boolean autoChecked;
+
+    void settings(boolean first) {
+        final float d = getResources().getDisplayMetrics().density;
+        final int padh = (int) (16 * d);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+
+        // onglets
+        LinearLayout tabs = new LinearLayout(this);
+        tabs.setOrientation(LinearLayout.HORIZONTAL);
+        final TextView t1 = tab("Cnx à HRlink"), t2 = tab("Mise à jour");
+        tabs.addView(t1, new LinearLayout.LayoutParams(0, (int) (44 * d), 1f));
+        tabs.addView(t2, new LinearLayout.LayoutParams(0, (int) (44 * d), 1f));
+        root.addView(tabs);
+
+        // onglet 1 : connexion
+        final LinearLayout cnx = new LinearLayout(this);
+        cnx.setOrientation(LinearLayout.VERTICAL);
+        cnx.setPadding(padh, (int) (8 * d), padh, 0);
+        final EditText host = new EditText(this); host.setHint("Adresse du PC (ex. 192.168.1.20)"); host.setText(sp.getString("host", "")); host.setSingleLine();
+        final EditText port = new EditText(this); port.setHint("Port"); port.setInputType(InputType.TYPE_CLASS_NUMBER); port.setText(String.valueOf(sp.getInt("port", 7820)));
+        final EditText pw = new EditText(this); pw.setHint("Mot de passe"); pw.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD); pw.setText(sp.getString("pw", ""));
+        cnx.addView(host); cnx.addView(port); cnx.addView(pw);
+        TextView n = new TextView(this);
+        n.setText("Dans HamRadioLink (1.34 ou plus) : bouton Serveur > Télécommande Android (même port et même mot de passe).\n\nPhoneHamRadioLink " + versionName() + " @F5PBG 2026");
+        n.setTextSize(12);
+        cnx.addView(n);
+
+        // onglet 2 : mise à jour
+        final LinearLayout upd = new LinearLayout(this);
+        upd.setOrientation(LinearLayout.VERTICAL);
+        upd.setPadding(padh, (int) (8 * d), padh, 0);
+        TextView ver = new TextView(this);
+        ver.setText("Version installée : " + versionName());
+        ver.setTextSize(15);
+        upd.addView(ver);
+        final android.widget.Switch auto = new android.widget.Switch(this);
+        auto.setText("Mise à jour automatique");
+        auto.setChecked(sp.getBoolean("autoupd", false));
+        auto.setOnCheckedChangeListener((b, on) -> sp.edit().putBoolean("autoupd", on).apply());
+        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ap.setMargins(0, (int) (8 * d), 0, (int) (4 * d));
+        upd.addView(auto, ap);
+        TextView expl = new TextView(this);
+        expl.setText("Automatique : au démarrage de l'appli (au plus toutes les 6 h), la nouvelle version est téléchargée puis Android demande de confirmer l'installation.");
+        expl.setTextSize(11);
+        upd.addView(expl);
+        final Button search = new Button(this);
+        search.setText("Rechercher");
+        search.setAllCaps(false);
+        final LinearLayout btns = new LinearLayout(this);
+        btns.setOrientation(LinearLayout.HORIZONTAL);
+        btns.addView(search, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        upd.addView(btns);
+        final TextView status = new TextView(this);
+        status.setTextSize(13);
+        status.setPadding(0, (int) (4 * d), 0, 0);
+        upd.addView(status);
+        final android.widget.ProgressBar pb = new android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        pb.setVisibility(View.GONE);
+        upd.addView(pb);
+        final Button install = new Button(this);
+        install.setText("Installer");
+        install.setAllCaps(false);
+        install.setVisibility(View.GONE);
+        btns.addView(install, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        if (foundUpdate != null && Updater.newer(foundUpdate.version, versionName())) {
+            status.setText("Nouvelle version " + foundUpdate.version + " disponible");
+            install.setVisibility(View.VISIBLE);
+        }
+        search.setOnClickListener(v -> {
+            status.setText("Recherche en cours…");
+            install.setVisibility(View.GONE);
+            search.setEnabled(false);
+            new Thread(() -> {
+                String[] err = {""};
+                Updater.Info i = Updater.check(updateUrl(), err);
+                runOnUiThread(() -> {
+                    search.setEnabled(true);
+                    if (i == null) { status.setText("Recherche impossible : " + err[0]); return; }
+                    sp.edit().putLong("lastchk", System.currentTimeMillis()).apply();
+                    if (Updater.newer(i.version, versionName())) {
+                        foundUpdate = i;
+                        status.setText("Nouvelle version " + i.version + " disponible" + (i.size >= 1048576 ? " (" + (i.size / 104858) / 10.0 + " Mo)" : i.size > 0 ? " (" + (i.size / 1024) + " Ko)" : ""));
+                        install.setVisibility(View.VISIBLE);
+                    } else {
+                        status.setText("Vous avez la dernière version (" + versionName() + ").");
+                    }
+                });
+            }, "upd-check").start();
+        });
+        install.setOnClickListener(v -> {
+            if (foundUpdate == null) return;
+            install.setEnabled(false); search.setEnabled(false);
+            pb.setVisibility(View.VISIBLE); pb.setMax(100); pb.setProgress(0);
+            status.setText("Téléchargement…");
+            downloadAndInstall(foundUpdate, (done, total) -> runOnUiThread(() -> { if (total > 0) pb.setProgress((int) (done * 100 / total)); status.setText("Téléchargement : " + (done / 1024) + " Ko" + (total > 0 ? " sur " + (total / 1024) + " Ko" : "")); }),
+                    msg -> runOnUiThread(() -> { status.setText(msg); install.setEnabled(true); search.setEnabled(true); pb.setVisibility(View.GONE); }));
+        });
+
+        final android.widget.ScrollView sv = new android.widget.ScrollView(this);
+        final android.widget.FrameLayout body = new android.widget.FrameLayout(this);
+        body.addView(cnx);
+        body.addView(upd);
+        sv.addView(body);
+        root.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        final Runnable show1 = () -> { cnx.setVisibility(View.VISIBLE); upd.setVisibility(View.GONE); selectTab(t1, t2); };
+        final Runnable show2 = () -> { cnx.setVisibility(View.GONE); upd.setVisibility(View.VISIBLE); selectTab(t2, t1); };
+        t1.setOnClickListener(v -> show1.run());
+        t2.setOnClickListener(v -> show2.run());
+        show1.run();
+
+        new AlertDialog.Builder(this).setTitle("Réglages").setView(root).setCancelable(!first)
+                .setPositiveButton("Enregistrer", (dlg, w) -> {
+                    int p = 7820;
+                    try { p = Integer.parseInt(port.getText().toString().trim()); } catch (Exception e) { }
+                    sp.edit().putString("host", host.getText().toString().trim()).putInt("port", p).putString("pw", pw.getText().toString()).apply();
+                    net.start(host.getText().toString().trim(), p, pw.getText().toString()); net.setVideo(true);
+                })
+                .setNegativeButton("Fermer", null)
+                .setOnDismissListener(dlg -> { setOpen = false; immersive(); }).show();
+    }
+
+    TextView tab(String t) {
+        TextView v = new TextView(this);
+        v.setText(t);
+        v.setGravity(Gravity.CENTER);
+        v.setTextSize(15);
+        return v;
+    }
+
+    void selectTab(TextView on, TextView off) {
+        on.setTextColor(Color.rgb(255, 179, 0)); on.setBackgroundColor(Color.rgb(50, 56, 70)); on.setTypeface(null, android.graphics.Typeface.BOLD);
+        off.setTextColor(Color.rgb(170, 175, 185)); off.setBackgroundColor(Color.TRANSPARENT); off.setTypeface(null, android.graphics.Typeface.NORMAL);
+    }
+
+    String versionName() {
+        try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return "?"; }
+    }
+
+    String updateUrl() { return sp.getString("updurl", Updater.DEFAULT_URL); }
+
+    /** Télécharge l'APK puis le remet à l'installeur d'Android (qui demande confirmation) ; done reçoit un message en cas d'échec. */
+    void downloadAndInstall(Updater.Info info, Updater.Progress pr, java.util.function.Consumer<String> fail) {
+        if (!getPackageManager().canRequestPackageInstalls()) {
+            Toast.makeText(this, "Autorisez l'installation depuis cette appli, puis relancez la mise à jour", Toast.LENGTH_LONG).show();
+            startActivity(new android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:" + getPackageName())));
+            fail.accept("Autorisation d'installer des applications à donner, puis réessayer");
+            return;
+        }
+        new Thread(() -> {
+            try {
+                java.io.File apk = Updater.download(this, info, pr);
+                Updater.install(this, apk);
+                fail.accept("Installation lancée : confirmez dans la fenêtre d'Android");
+            } catch (Exception e) {
+                fail.accept("Échec : " + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()));
+            }
+        }, "upd-dl").start();
+    }
+
+    /** Mise à jour automatique : au démarrage, au plus toutes les 6 h, jamais pendant le verrou ou une émission. */
+    void autoUpdate() {
+        if (autoChecked || !sp.getBoolean("autoupd", false) || locked) return;
+        autoChecked = true;
+        if (System.currentTimeMillis() - sp.getLong("lastchk", 0) < 6L * 3600 * 1000) return;
+        new Thread(() -> {
+            String[] err = {""};
+            Updater.Info i = Updater.check(updateUrl(), err);
+            if (i == null) return;
+            sp.edit().putLong("lastchk", System.currentTimeMillis()).apply();
+            if (!Updater.newer(i.version, versionName()) || keyed || locked) return;
+            foundUpdate = i;
+            runOnUiThread(() -> {
+                Toast.makeText(this, "Mise à jour " + i.version + " : téléchargement…", Toast.LENGTH_LONG).show();
+                downloadAndInstall(i, null, m -> runOnUiThread(() -> Toast.makeText(this, m, Toast.LENGTH_LONG).show()));
+            });
+        }, "upd-auto").start();
+    }
+
+    /** Appui long sur la touche du poste : verrouiller l'application (ou ouvrir les réglages). */
+    void lockMenu() {
+        new AlertDialog.Builder(this).setTitle("PhoneHamRadioLink")
+                .setItems(new String[]{"Verrouiller l'application", "Réglages de connexion", "Annuler"}, (dlg, i) -> {
+                    if (i == 0) setLocked(true);
+                    else if (i == 1) settings(false);
+                    else immersive();
+                })
+                .setOnCancelListener(dlg -> immersive()).show();
+    }
+
+    void quit() {
+        net.ptt(false);
+        net.stop();                 // liaison arrêtée : onPause ne garde alors pas le service
+        LinkService.end(this);
+        finishAndRemoveTask();
+    }
+
+    void chooseRadio() {
+        if (radios.isEmpty()) { Toast.makeText(this, "Aucun poste ouvert dans HamRadioLink", Toast.LENGTH_SHORT).show(); return; }
+        String[] names = new String[radios.size()];
+        int cur = 0;
+        for (int i = 0; i < names.length; i++) { names[i] = radios.get(i)[1]; if (radios.get(i)[0].equals(curKey)) cur = i; }
+        new AlertDialog.Builder(this).setTitle("Poste").setSingleChoiceItems(names, cur, (dlg, i) -> { net.selectRadio(radios.get(i)[0]); dlg.dismiss(); immersive(); }).show();
+    }
+
+    // ---------------------------------------------------------------- Net.Listener (appelé depuis les fils réseau)
+    @Override public void onState(String s, boolean c) {
+        runOnUiThread(() -> {
+            connected = c;
+            state.setText(c ? "● connecté" : s);
+            state.setTextColor(c ? Color.rgb(70, 224, 112) : Color.rgb(255, 180, 60));
+            if (!c) { view.setStatus(s); if (keyed) { keyed = false; paint(btnPtt, Color.rgb(150, 40, 30)); } }
+        });
+    }
+
+    @Override public void onFrame(Bitmap b) { runOnUiThread(() -> view.setFrame(b)); }
+
+    @Override public void onInfo(Map<String, String> m) {
+        runOnUiThread(() -> {
+            curKey = m.containsKey("key") ? m.get("key") : "";
+            String name = m.containsKey("name") ? m.get("name") : "";
+            radioName = name; refreshRadioBtn();
+            hasPtt = "1".equals(m.get("ptt"));
+            btnPtt.setAlpha(hasPtt && !locked ? 1f : 0.4f);
+            radios.clear();
+            String r = m.containsKey("radios") ? m.get("radios") : "";
+            if (!r.isEmpty()) for (String it : r.split("\\|")) { int i = it.indexOf(':'); if (i > 0) radios.add(new String[]{it.substring(0, i), it.substring(i + 1)}); }
+            if ("0".equals(m.get("connected"))) Toast.makeText(this, "Le poste n'est pas connecté dans HamRadioLink", Toast.LENGTH_SHORT).show();
+        });
+    }
+
+    @Override public void onMenu(String[] labels, boolean[] checked, boolean[] enabled) {
+        runOnUiThread(() -> {
+            String[] shown = new String[labels.length];
+            for (int i = 0; i < shown.length; i++) shown[i] = (checked[i] ? "✔ " : "") + labels[i];
+            ArrayAdapter<String> ad = new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, shown) {
+                @Override public boolean isEnabled(int p) { return enabled[p]; }
+                @Override public View getView(int p, View v, ViewGroup g) {
+                    View x = super.getView(p, v, g);
+                    ((TextView) x).setAlpha(enabled[p] ? 1f : 0.55f);
+                    ((TextView) x).setTextSize(15);
+                    return x;
+                }
+            };
+            if (menuDlg != null) menuDlg.dismiss();
+            boolean[] answered = {false};
+            menuDlg = new AlertDialog.Builder(this).setAdapter(ad, (dlg, i) -> { answered[0] = true; net.pick(i); immersive(); })
+                    .setOnDismissListener(dlg -> { if (!answered[0]) net.pick(-1); immersive(); }).show();
+        });
+    }
+
+    @Override public void onError(String s) { runOnUiThread(() -> Toast.makeText(this, s, Toast.LENGTH_LONG).show()); }
+
+    @Override public void onKeyed(boolean k) {
+        runOnUiThread(() -> { keyed = k; paint(btnPtt, k ? Color.rgb(235, 30, 30) : Color.rgb(150, 40, 30)); btnPtt.setText(k ? "ÉMISSION" : "PTT\nmaintenir"); });
+    }
+}

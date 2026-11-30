@@ -1,0 +1,33 @@
+﻿# PhoneHamRadioLink 1.00 — help (English) — @F5PBG 2026
+
+**Android** remote control for HamRadioLink (1.34 or later) over Wi-Fi: the radio front panel in landscape, receive audio, transmit. Tried with the FT-2000 and the FTdx10 (FTdx10: virtual radio only).
+
+![Front panel](docs/face-avant.png)
+
+## Getting started
+1. **PC**: HamRadioLink > **Server** button > **Android remote** box (French UI: « Télécommande Android »); set the port (7820 by default) and a password (6 characters minimum); OK. The phone shows the radio currently displayed in HamRadioLink (window open, not minimised). Windows may ask to allow HamRadioLink through the firewall.
+2. **Phone**: install `PhoneHamRadioLink-1.00.apk` (allow unknown sources), open the app, **Réglages** (settings): PC IP address (e.g. 192.168.0.1), port, password. Same Wi-Fi network as the PC.
+3. **Receive audio**: in HamRadioLink, right-click the volume (AF) knob > choose the radio's sound card. **Transmit**: right-click PTT > transmit sound card of that radio.
+
+## Use
+- **One finger**: tap = click; drag = knobs and sliders; **long press = right click** (lock a control, menus). **Two fingers, vertical drag** = mouse wheel (frequency, etc.).
+- Menus that would open on the PC are shown as a list on the phone.
+- **Left bar**: radio key (choose among the radios open in HamRadioLink), **Son** (sound) on/off, **Réglages** (settings), link status, **round power icon** = quit the app (confirmation), **PTT** (hold to transmit).
+- **Lock**: long press the radio key > *Verrouiller l'application* (lock). Everything is then ignored (image, PTT, sound, settings, quit, Back key); the key turns orange; **long press it to unlock**. The lock is remembered.
+- **Sound with the screen off**: a foreground service (notification with a Stop button) keeps the link and the audio; the picture stops in the background and PTT is released.
+
+## Updates
+Settings (Réglages) > **Mise à jour** tab: installed version, **Mise à jour automatique** switch (at start-up, at most every 6 h; never when locked or transmitting), **Rechercher** (search) and **Installer** (install) buttons. The app reads the latest GitHub *release*, downloads the APK, then Android asks for confirmation. First time: allow « Install unknown apps » for PhoneHamRadioLink (the app opens that page); Google Play Protect may offer to scan the app.
+
+**First update, step by step**
+1. Réglages > Mise à jour > **Rechercher** (search): the app shows « Nouvelle version X disponible » (new version X available).
+2. **Installer** (install): the first time, Android opens the « Installation d'applis inconnues » (install unknown apps) page. Turn on **« Autoriser les applis de cette source »** (allow apps from this source), go back (top-left arrow) and press **Installer** again. This is a phone security setting: it is given by hand, once.
+3. Google **Play Protect** asks about an app it does not know: **Analyser l'appli** (scan the app: the APK is sent to Google for a few-second check, no phone data) ; « Ne pas installer l'appli » cancels the update. The window may come back at each update.
+4. Confirm **Installer / Mettre à jour** in Android's window: the app restarts in the new version, the connection settings are kept.
+5. If « Recherche impossible » (search failed) appears: no network, or no release published on the repository.
+An update only works if the APK is signed with the same key as the installed app.
+## Safety
+PTT is released if the phone stops renewing the press (1.2 s), if the link drops, if the app leaves the screen or if the server stops; the password never travels (HMAC-SHA256 challenge); refused remotely: power off, MENU, SWR measurement. The link is **not encrypted**: local network only.
+
+## Limits
+Not tried: real transmission, FT-2000 transmitting, hours of listening. Only the radio displayed in HamRadioLink is visible. The picture is a capture of the window: the larger it is, the sharper the picture.
