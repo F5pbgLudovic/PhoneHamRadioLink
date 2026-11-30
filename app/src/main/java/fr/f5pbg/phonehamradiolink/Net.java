@@ -20,6 +20,13 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.LinkedBlockingQueue;
 
+import java.security.MessageDigest;
+import java.security.cert.CertificateException;
+import java.security.cert.X509Certificate;
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLSocket;
+import javax.net.ssl.TrustManager;
+import javax.net.ssl.X509TrustManager;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
@@ -32,13 +39,16 @@ class Net {
         void onMenu(String[] labels, boolean[] checked, boolean[] enabled);
         void onError(String s);
         void onKeyed(boolean keyed);
+        boolean onTrust(String fingerprint);          // première connexion TLS : faire confiance à cette empreinte ? (appelé hors du fil de l'interface, bloquant)
+        String getFp(String key);
+        void setFp(String key, String fp);
     }
 
     static final int RATE = 16000;
     final Listener ui;
     volatile boolean run;
     volatile boolean audioOn = true;
-    String host, pw; int port;
+    String host, pw, user = ""; int port; boolean tls; volatile boolean fatal;
     Socket sock;
     final LinkedBlockingQueue<byte[]> outQ = new LinkedBlockingQueue<>();
     Thread thread;
@@ -54,14 +64,14 @@ class Net {
     boolean isRunning() { return run; }
 
     /** Ne relance pas la liaison si elle tourne déjà avec les mêmes réglages. */
-    void startIfNeeded(String h, int p, String password) {
-        if (run && h.equals(host) && p == port && password.equals(pw)) return;
-        start(h, p, password);
+    void startIfNeeded(String h, int p, String u, String password, boolean useTls) {
+        if (run && h.equals(host) && p == port && password.equals(pw) && u.equals(user) && useTls == tls) return;
+        start(h, p, u, password, useTls);
     }
 
-    void start(String h, int p, String password) {
+    void start(String h, int p, String u, String password, boolean useTls) {
         stop();
-        host = h; port = p; pw = password; run = true;
+        host = h; port = p; user = u == null ? "" : u; pw = password; tls = useTls; run = true; fatal = false;
         thread = new Thread(this::loop, "net");
         thread.setDaemon(true);
         thread.start();
@@ -185,9 +195,10 @@ class Net {
             Thread writer = null;
             try {
                 ui.onState("Connexion à " + host + ":" + port + " …", false);
-                sock = new Socket();
-                sock.connect(new InetSocketAddress(host, port), 4000);
-                sock.setTcpNoDelay(true);
+                Socket raw = new Socket();
+                raw.connect(new InetSocketAddress(host, port), 5000);
+                raw.setTcpNoDelay(true);
+                sock = tls ? wrapTls(raw) : raw;
                 final OutputStream os = sock.getOutputStream();
                 outQ.clear();
                 writer = new Thread(() -> {
@@ -212,15 +223,49 @@ class Net {
             try { if (sock != null) sock.close(); } catch (Exception e) { }
             if (writer != null) writer.interrupt();
             stopTrack();
+            if (fatal) { run = false; break; }        // refus (mot de passe, certificat) : pas de nouvelle tentative (le serveur bloque l'adresse après 5 échecs)
             for (int i = 0; i < 20 && run; i++) { try { Thread.sleep(100); } catch (InterruptedException e) { return; } }
         }
+    }
+
+    static String hex(byte[] b) {
+        StringBuilder sb = new StringBuilder();
+        for (byte x : b) sb.append(String.format("%02X", x));
+        return sb.toString();
+    }
+
+    /** Liaison TLS 1.2 : le certificat du serveur est auto-signé ; on le reconnaît par son empreinte SHA-256, demandée à l'utilisateur la première fois. */
+    Socket wrapTls(Socket raw) throws Exception {
+        TrustManager tm = new X509TrustManager() {
+            @Override public void checkClientTrusted(X509Certificate[] c, String a) { }
+            @Override public X509Certificate[] getAcceptedIssuers() { return new X509Certificate[0]; }
+            @Override public void checkServerTrusted(X509Certificate[] c, String a) throws CertificateException {
+                try {
+                    String fp = hex(MessageDigest.getInstance("SHA-256").digest(c[0].getEncoded()));
+                    String key = "fp." + host + ":" + port, known = ui.getFp(key);
+                    if (known.equals(fp)) return;
+                    if (!known.isEmpty()) { fatal = true; throw new CertificateException("Le certificat du serveur a changé (empreinte différente de celle mémorisée) : connexion refusée. Si c'est normal, oubliez le certificat dans Réglages."); }
+                    if (ui.onTrust(fp)) { ui.setFp(key, fp); return; }
+                    fatal = true;
+                    throw new CertificateException("Certificat du serveur non accepté");
+                } catch (CertificateException e) { throw e; } catch (Exception e) { throw new CertificateException(e); }
+            }
+        };
+        SSLContext ctx = SSLContext.getInstance("TLSv1.2");
+        ctx.init(null, new TrustManager[]{tm}, null);
+        raw.setSoTimeout(130000);          // la fenêtre de confiance peut attendre l'utilisateur
+        SSLSocket s = (SSLSocket) ctx.getSocketFactory().createSocket(raw, host, port, true);
+        s.setUseClientMode(true);
+        s.startHandshake();
+        s.setSoTimeout(0);
+        return s;
     }
 
     void handle(char type, byte[] d) throws Exception {
         switch (type) {
             case 'C': {
                 Mac mac = Mac.getInstance("HmacSHA256");
-                mac.init(new SecretKeySpec(pw.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+                mac.init(new SecretKeySpec((user.isEmpty() ? pw : user + "\n" + pw).getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
                 byte[] h = mac.doFinal(d);
                 byte[] name = (android.os.Build.MODEL == null ? "Android" : android.os.Build.MODEL).getBytes(StandardCharsets.UTF_8);
                 byte[] all = new byte[h.length + name.length];
@@ -235,6 +280,7 @@ class Net {
                 if (!videoOn) send('V', new byte[]{0});
                 break;
             case 'X':
+                fatal = true;
                 ui.onState(new String(d, StandardCharsets.UTF_8), false);
                 ui.onError(new String(d, StandardCharsets.UTF_8));
                 throw new Exception(new String(d, StandardCharsets.UTF_8));

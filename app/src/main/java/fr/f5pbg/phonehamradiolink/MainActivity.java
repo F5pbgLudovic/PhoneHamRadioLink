@@ -43,6 +43,7 @@ public class MainActivity extends Activity implements Net.Listener {
         sp = getSharedPreferences("remote", MODE_PRIVATE);
         sound = sp.getBoolean("sound", true);
         // réglage par lancement : am start -n ... -e host 192.168.1.20 --ei port 7820 -e pw motdepasse
+        if (getIntent() != null && getIntent().hasExtra("host")) sp.edit().putString("user", getIntent().getStringExtra("user") == null ? "" : getIntent().getStringExtra("user")).putBoolean("tls", getIntent().getBooleanExtra("tls", false)).apply();
         if (getIntent() != null && getIntent().hasExtra("updurl")) sp.edit().putString("updurl", getIntent().getStringExtra("updurl")).apply();
         if (getIntent() != null && getIntent().hasExtra("host")) {
             sp.edit().putString("host", getIntent().getStringExtra("host")).putInt("port", getIntent().getIntExtra("port", 7820))
@@ -118,7 +119,7 @@ public class MainActivity extends Activity implements Net.Listener {
         root.addView(view, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
         setContentView(root);
 
-        net = LinkService.get();
+        net = LinkService.get(this);
         net.audioOn = sound;
         view.sender = (act, nx, ny, delta) -> net.touch(act, nx, ny, delta);
         showSound();
@@ -195,7 +196,7 @@ public class MainActivity extends Activity implements Net.Listener {
         if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 2);
         net.setAudio(sound);
-        net.startIfNeeded(host, sp.getInt("port", 7820), sp.getString("pw", ""));
+        net.startIfNeeded(host, sp.getInt("port", 7820), sp.getString("user", ""), sp.getString("pw", ""), sp.getBoolean("tls", false));
         net.setVideo(true);
         autoUpdate();
         onState(LinkService.lastState.isEmpty() ? "Connexion…" : LinkService.lastState, LinkService.lastConnected);
@@ -240,9 +241,13 @@ public class MainActivity extends Activity implements Net.Listener {
         final EditText host = new EditText(this); host.setHint("Adresse du PC (ex. 192.168.1.20)"); host.setText(sp.getString("host", "")); host.setSingleLine();
         final EditText port = new EditText(this); port.setHint("Port"); port.setInputType(InputType.TYPE_CLASS_NUMBER); port.setText(String.valueOf(sp.getInt("port", 7820)));
         final EditText pw = new EditText(this); pw.setHint("Mot de passe"); pw.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD); pw.setText(sp.getString("pw", ""));
-        cnx.addView(host); cnx.addView(port); cnx.addView(pw);
+        final EditText user = new EditText(this); user.setHint("Identifiant (facultatif)"); user.setText(sp.getString("user", "")); user.setSingleLine();
+        final android.widget.Switch tlsSw = new android.widget.Switch(this); tlsSw.setText("Liaison chiffrée (TLS) — Internet"); tlsSw.setChecked(sp.getBoolean("tls", false));
+        final Button forget = new Button(this); forget.setText("Oublier le certificat mémorisé"); forget.setAllCaps(false);
+        forget.setOnClickListener(v -> { sp.edit().remove("fp." + host.getText().toString().trim() + ":" + port.getText().toString().trim()).apply(); Toast.makeText(this, "Le certificat sera redemandé à la prochaine connexion chiffrée", Toast.LENGTH_LONG).show(); });
+        cnx.addView(host); cnx.addView(port); cnx.addView(user); cnx.addView(pw); cnx.addView(tlsSw); cnx.addView(forget);
         TextView n = new TextView(this);
-        n.setText("Dans HamRadioLink (1.34 ou plus) : bouton Serveur > Télécommande Android (même port et même mot de passe).\n\nPhoneHamRadioLink " + versionName() + " @F5PBG 2026");
+        n.setText("Dans HamRadioLink (1.36 ou plus pour Internet) : bouton Serveur > Télécommande Android (même port, identifiant et mot de passe). Par Internet : cochez TLS et utilisez le port TLS (7822).\n\nPhoneHamRadioLink " + versionName() + " @F5PBG 2026");
         n.setTextSize(12);
         cnx.addView(n);
 
@@ -334,8 +339,8 @@ public class MainActivity extends Activity implements Net.Listener {
                 .setPositiveButton("Enregistrer", (dlg, w) -> {
                     int p = 7820;
                     try { p = Integer.parseInt(port.getText().toString().trim()); } catch (Exception e) { }
-                    sp.edit().putString("host", host.getText().toString().trim()).putInt("port", p).putString("pw", pw.getText().toString()).apply();
-                    net.start(host.getText().toString().trim(), p, pw.getText().toString()); net.setVideo(true);
+                    sp.edit().putString("host", host.getText().toString().trim()).putInt("port", p).putString("user", user.getText().toString().trim()).putString("pw", pw.getText().toString()).putBoolean("tls", tlsSw.isChecked()).apply();
+                    net.start(host.getText().toString().trim(), p, user.getText().toString().trim(), pw.getText().toString(), tlsSw.isChecked()); net.setVideo(true);
                 })
                 .setNegativeButton("Fermer", null)
                 .setOnDismissListener(dlg -> { setOpen = false; immersive(); }).show();
@@ -471,6 +476,21 @@ public class MainActivity extends Activity implements Net.Listener {
     }
 
     @Override public void onError(String s) { runOnUiThread(() -> Toast.makeText(this, s, Toast.LENGTH_LONG).show()); }
+
+    // première connexion TLS : empreinte du certificat à comparer à celle de HamRadioLink
+    @Override public boolean onTrust(String fp) {
+        final java.util.concurrent.ArrayBlockingQueue<Boolean> q = new java.util.concurrent.ArrayBlockingQueue<>(1);
+        final StringBuilder f = new StringBuilder();
+        for (int i = 0; i < fp.length(); i += 2) { if (i > 0) f.append(i % 16 == 0 ? "\n" : ":"); f.append(fp, i, Math.min(i + 2, fp.length())); }
+        runOnUiThread(() -> new AlertDialog.Builder(this).setTitle("Certificat du serveur")
+                .setMessage("Première connexion chiffrée à " + sp.getString("host", "") + ".\n\nEmpreinte SHA-256 :\n" + f + "\n\nComparez-la à celle de HamRadioLink (Serveur > Télécommande Android), puis faites confiance.")
+                .setCancelable(false)
+                .setPositiveButton("Faire confiance", (d, w) -> q.offer(true))
+                .setNegativeButton("Refuser", (d, w) -> q.offer(false)).show());
+        try { Boolean b = q.poll(120, java.util.concurrent.TimeUnit.SECONDS); return b != null && b; } catch (InterruptedException e) { return false; }
+    }
+    @Override public String getFp(String key) { return ""; }
+    @Override public void setFp(String key, String fp) { }
 
     @Override public void onKeyed(boolean k) {
         runOnUiThread(() -> { keyed = k; paint(btnPtt, k ? Color.rgb(235, 30, 30) : Color.rgb(150, 40, 30)); btnPtt.setText(k ? "ÉMISSION" : "PTT\nmaintenir"); });

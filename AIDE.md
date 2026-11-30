@@ -1,4 +1,4 @@
-# PhoneHamRadioLink 1.00 — aide (français) — @F5PBG 2026
+# PhoneHamRadioLink 1.01 — aide (français) — @F5PBG 2026
 
 Télécommande **Android** de [HamRadioLink](https://github.com/F5pbgLudovic/HamRadioLink) (1.34 ou plus, à télécharger sur https://github.com/F5pbgLudovic/HamRadioLink/releases/latest) par Wi-Fi : face avant du poste en paysage, son de réception, émission. Essais en réel : FT-2000 (réception), FTdx10 (réception et émission).
 
@@ -6,7 +6,7 @@ Télécommande **Android** de [HamRadioLink](https://github.com/F5pbgLudovic/Ham
 
 ## Mise en route
 1. **PC** : HamRadioLink > bouton **Serveur** > case **Télécommande Android** ; choisir le port (7820 par défaut) et un mot de passe (6 caractères au moins) ; OK. Le poste affiché dans HamRadioLink est celui que voit le téléphone (fenêtre ouverte, non réduite). Windows peut demander d'autoriser HamRadioLink dans le pare-feu.
-2. **Téléphone** : installer `PhoneHamRadioLink-1.00.apk` (autoriser les sources inconnues), ouvrir l'appli, **Réglages** : adresse IP du PC (ex. 192.168.0.1), port, mot de passe. Même réseau Wi-Fi que le PC.
+2. **Téléphone** : installer `PhoneHamRadioLink-X.XX.apk` (autoriser les sources inconnues), ouvrir l'appli, **Réglages** : adresse IP du PC (ex. 192.168.0.1) ou nom Internet, port, **identifiant** (facultatif), mot de passe, interrupteur **Liaison chiffrée (TLS)** pour Internet. Même réseau Wi-Fi que le PC.
 3. **Son de réception** : dans HamRadioLink, clic droit sur le bouton de volume (AF) > choisir la carte son du poste. **Émission** : clic droit sur PTT > carte son d'émission de ce poste.
 
 ## Utilisation
@@ -26,11 +26,15 @@ Réglages > onglet **Mise à jour** : version installée, case **Mise à jour au
 4. Confirmer **Installer / Mettre à jour** dans la fenêtre d'Android : l'appli se relance dans la nouvelle version, les réglages de connexion sont conservés.
 5. Si « Recherche impossible » s'affiche : pas de réseau, ou aucune version publiée sur le dépôt.
 Une mise à jour ne fonctionne que si l'APK est signé avec la même clé que l'appli installée.
+## Accès par Internet (TLS)
+Depuis la 1.01 : HamRadioLink **1.36 ou plus** > Serveur > Télécommande Android > **Accès par Internet chiffré (TLS)** (port 7822), identifiant facultatif, option « TLS seulement ». Sur la box, **rediriger ce port TCP** vers le PC du poste (jamais le port en clair) ; adresse changeante : nom d'hôte dynamique. Dans l'appli : adresse publique ou nom, **port TLS**, identifiant, mot de passe, **Liaison chiffrée (TLS)**.
+À la **première connexion chiffrée**, l'appli affiche l'**empreinte SHA-256** du certificat : la comparer à celle de HamRadioLink (Serveur > Télécommande Android), puis « Faire confiance ». Si elle change ensuite, la connexion est refusée (Réglages > « Oublier le certificat mémorisé » si c'est normal). Après un refus (mot de passe, certificat) l'appli **n'insiste pas** : le serveur bloque 10 minutes une adresse après 5 mots de passe faux.
+
 ## Sécurités
-PTT relâché si le téléphone ne renouvelle plus l'appui (1,2 s), si la liaison tombe, si l'appli quitte l'écran ou si le serveur s'arrête ; le mot de passe ne circule pas (défi HMAC-SHA256) ; refusés à distance : éteindre le poste, MENU, Mesure ROS. La liaison n'est **pas chiffrée** : réseau local seulement.
+PTT relâché si le téléphone ne renouvelle plus l'appui (1,2 s), si la liaison tombe, si l'appli quitte l'écran ou si le serveur s'arrête ; le mot de passe ne circule pas (défi HMAC-SHA256) ; refusés à distance : éteindre le poste, MENU, Mesure ROS. La liaison est chiffrée si l'option TLS est activée ; en clair, réseau local seulement.
 
 ## Voir aussi
-Programme Windows [WebHamRadioLink](https://github.com/F5pbgLudovic/WebHamRadioLink) : même serveur, accès par Internet chiffré (TLS). Si HamRadioLink 1.36 a un **identifiant** ou « TLS seulement », cette application Android ne peut plus s'y connecter : laisser l'identifiant vide et la liaison en clair (réseau local).
+Programme Windows [WebHamRadioLink](https://github.com/F5pbgLudovic/WebHamRadioLink) : même serveur, même liaison chiffrée, pour un PC distant.
 
 ## Limites
 **L'émission reste à valider** (essayée avec le FTdx10 : commencer sur une charge ou à faible puissance) ; non essayé : FT-2000 en émission, écoute de plusieurs heures, autres postes. Seul le poste affiché dans HamRadioLink est visible. Image = capture de la fenêtre : plus elle est grande, plus l'image est nette.

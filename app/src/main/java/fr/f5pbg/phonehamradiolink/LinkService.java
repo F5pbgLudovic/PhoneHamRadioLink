@@ -34,9 +34,13 @@ public class LinkService extends Service {
     WifiManager.WifiLock wifi;
 
     /** Liaison unique ; les événements vont à l'activité visible, sinon ils sont seulement mémorisés. */
-    static synchronized Net get() {
+    static synchronized Net get(final Context ctx) {
         if (net == null) {
+            final android.content.SharedPreferences prefs = ctx.getApplicationContext().getSharedPreferences("remote", Context.MODE_PRIVATE);
             net = new Net(new Net.Listener() {
+                @Override public boolean onTrust(String fp) { Net.Listener t = target; return t != null && t.onTrust(fp); }
+                @Override public String getFp(String key) { return prefs.getString(key, ""); }
+                @Override public void setFp(String key, String fp) { prefs.edit().putString(key, fp).apply(); }
                 @Override public void onState(String s, boolean c) { lastState = s; lastConnected = c; Net.Listener t = target; if (t != null) t.onState(s, c); }
                 @Override public void onFrame(Bitmap b) { Net.Listener t = target; if (t != null) t.onFrame(b); }
                 @Override public void onInfo(Map<String, String> m) { lastInfo = m; Net.Listener t = target; if (t != null) t.onInfo(m); }

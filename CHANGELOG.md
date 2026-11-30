@@ -1,5 +1,10 @@
 # Historique des versions
 
+## 1.01 — 2026-11-30
+
+- **Accès par Internet** : identifiant facultatif et **liaison TLS 1.2** (HamRadioLink 1.36 ou plus) ; certificat auto-signé reconnu par son **empreinte SHA-256** (demandée à la première connexion, refus si elle change, bouton « Oublier le certificat mémorisé ») ; après un refus (mot de passe, certificat) l'appli ne réessaie plus (le serveur bloque l'adresse après 5 échecs).
+- Réglages > Cnx à HRlink : champs Identifiant et interrupteur TLS.
+
 ## 1.00 — 2026-11-30
 
 Première version publiée (@F5PBG 2026).

@@ -1,4 +1,4 @@
-# PhoneHamRadioLink 1.00 — help (English) — @F5PBG 2026
+# PhoneHamRadioLink 1.01 — help (English) — @F5PBG 2026
 
 **Android** remote control for [HamRadioLink](https://github.com/F5pbgLudovic/HamRadioLink) (1.34 or later, download from https://github.com/F5pbgLudovic/HamRadioLink/releases/latest) over Wi-Fi: the radio front panel in landscape, receive audio, transmit. Tried on real radios: FT-2000 (receive), FTdx10 (receive and transmit).
 
@@ -6,7 +6,7 @@
 
 ## Getting started
 1. **PC**: HamRadioLink > **Server** button > **Android remote** box (French UI: « Télécommande Android »); set the port (7820 by default) and a password (6 characters minimum); OK. The phone shows the radio currently displayed in HamRadioLink (window open, not minimised). Windows may ask to allow HamRadioLink through the firewall.
-2. **Phone**: install `PhoneHamRadioLink-1.00.apk` (allow unknown sources), open the app, **Réglages** (settings): PC IP address (e.g. 192.168.0.1), port, password. Same Wi-Fi network as the PC.
+2. **Phone**: install `PhoneHamRadioLink-X.XX.apk` (allow unknown sources), open the app, **Réglages** (settings): PC IP address (e.g. 192.168.0.1) or Internet name, port, **user name** (optional), password, **Liaison chiffrée (TLS)** switch for the Internet. Same Wi-Fi network as the PC.
 3. **Receive audio**: in HamRadioLink, right-click the volume (AF) knob > choose the radio's sound card. **Transmit**: right-click PTT > transmit sound card of that radio.
 
 ## Use
@@ -26,11 +26,15 @@ Settings (Réglages) > **Mise à jour** tab: installed version, **Mise à jour a
 4. Confirm **Installer / Mettre à jour** in Android's window: the app restarts in the new version, the connection settings are kept.
 5. If « Recherche impossible » (search failed) appears: no network, or no release published on the repository.
 An update only works if the APK is signed with the same key as the installed app.
+## Internet access (TLS)
+Since 1.01: HamRadioLink **1.36 or later** > Serveur > Télécommande Android > **Accès par Internet chiffré (TLS)** (encrypted Internet access, port 7822), optional user name, « TLS seulement » (TLS only) option. On your router **forward this TCP port** to the radio PC (never the plain port); changing address: dynamic DNS host name. In the app: public address or name, **TLS port**, user name, password, **Liaison chiffrée (TLS)**.
+On the **first encrypted connection** the app shows the certificate **SHA-256 fingerprint**: compare it with HamRadioLink's (Serveur > Télécommande Android), then « Faire confiance » (trust). If it changes later the connection is refused (Réglages > « Oublier le certificat mémorisé » if expected). After a refusal (password, certificate) the app **does not retry**: the server blocks an address for 10 minutes after 5 wrong passwords.
+
 ## Safety
 PTT is released if the phone stops renewing the press (1.2 s), if the link drops, if the app leaves the screen or if the server stops; the password never travels (HMAC-SHA256 challenge); refused remotely: power off, MENU, SWR measurement. The link is **not encrypted**: local network only.
 
 ## See also
-Windows program [WebHamRadioLink](https://github.com/F5pbgLudovic/WebHamRadioLink): same server, encrypted Internet access (TLS). If HamRadioLink 1.36 has a **user name** or « TLS seulement » (TLS only), this Android app can no longer connect: leave the user name empty and the plain link (local network).
+Windows program [WebHamRadioLink](https://github.com/F5pbgLudovic/WebHamRadioLink): same server, same encrypted link, for a remote PC.
 
 ## Limits
 **Transmit still has to be validated** (tried with the FTdx10: start on a dummy load or at low power); not tried: FT-2000 transmitting, hours of listening, other radios. Only the radio displayed in HamRadioLink is visible. The picture is a capture of the window: the larger it is, the sharper the picture.
