@@ -1,6 +1,6 @@
-﻿# PhoneHamRadioLink 1.00 — aide (français) — @F5PBG 2026
+# PhoneHamRadioLink 1.00 — aide (français) — @F5PBG 2026
 
-Télécommande **Android** de HamRadioLink (1.34 ou plus) par Wi-Fi : face avant du poste en paysage, son de réception, émission. Testée avec le FT-2000 et le FTdx10 (FTdx10 : poste virtuel seulement).
+Télécommande **Android** de [HamRadioLink](https://github.com/F5pbgLudovic/HamRadioLink) (1.34 ou plus, à télécharger sur https://github.com/F5pbgLudovic/HamRadioLink/releases/latest) par Wi-Fi : face avant du poste en paysage, son de réception, émission. Testée avec le FT-2000 et le FTdx10 (FTdx10 : poste virtuel seulement).
 
 ![Face avant](docs/face-avant.png)
 

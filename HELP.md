@@ -1,6 +1,6 @@
-﻿# PhoneHamRadioLink 1.00 — help (English) — @F5PBG 2026
+# PhoneHamRadioLink 1.00 — help (English) — @F5PBG 2026
 
-**Android** remote control for HamRadioLink (1.34 or later) over Wi-Fi: the radio front panel in landscape, receive audio, transmit. Tried with the FT-2000 and the FTdx10 (FTdx10: virtual radio only).
+**Android** remote control for [HamRadioLink](https://github.com/F5pbgLudovic/HamRadioLink) (1.34 or later, download from https://github.com/F5pbgLudovic/HamRadioLink/releases/latest) over Wi-Fi: the radio front panel in landscape, receive audio, transmit. Tried with the FT-2000 and the FTdx10 (FTdx10: virtual radio only).
 
 ![Front panel](docs/face-avant.png)
 
