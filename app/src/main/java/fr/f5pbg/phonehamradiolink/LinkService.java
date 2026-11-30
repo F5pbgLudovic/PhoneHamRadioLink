@@ -38,6 +38,7 @@ public class LinkService extends Service {
         if (net == null) {
             final android.content.SharedPreferences prefs = ctx.getApplicationContext().getSharedPreferences("remote", Context.MODE_PRIVATE);
             net = new Net(new Net.Listener() {
+                @Override public void onFreq(String id, String label, long hz) { Net.Listener t = target; if (t != null) t.onFreq(id, label, hz); }
                 @Override public boolean onTrust(String fp) { Net.Listener t = target; return t != null && t.onTrust(fp); }
                 @Override public String getFp(String key) { return prefs.getString(key, ""); }
                 @Override public void setFp(String key, String fp) { prefs.edit().putString(key, fp).apply(); }

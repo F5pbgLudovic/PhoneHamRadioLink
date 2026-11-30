@@ -44,6 +44,7 @@ public class MainActivity extends Activity implements Net.Listener {
         sound = sp.getBoolean("sound", true);
         // réglage par lancement : am start -n ... -e host 192.168.1.20 --ei port 7820 -e pw motdepasse
         if (getIntent() != null && getIntent().hasExtra("host")) sp.edit().putString("user", getIntent().getStringExtra("user") == null ? "" : getIntent().getStringExtra("user")).putBoolean("tls", getIntent().getBooleanExtra("tls", false)).apply();
+        if (getIntent() != null && getIntent().hasExtra("pttmode")) sp.edit().putInt("pttmode", getIntent().getIntExtra("pttmode", 0)).putInt("ptttimeout", getIntent().getIntExtra("ptttimeout", 300)).apply();
         if (getIntent() != null && getIntent().hasExtra("updurl")) sp.edit().putString("updurl", getIntent().getStringExtra("updurl")).apply();
         if (getIntent() != null && getIntent().hasExtra("host")) {
             sp.edit().putString("host", getIntent().getStringExtra("host")).putInt("port", getIntent().getIntExtra("port", 7820))
@@ -93,9 +94,9 @@ public class MainActivity extends Activity implements Net.Listener {
         LinearLayout.LayoutParams op = new LinearLayout.LayoutParams((int) (46 * d), (int) (46 * d));
         op.gravity = Gravity.CENTER_HORIZONTAL; op.setMargins(0, (int) (2 * d), 0, (int) (6 * d));
         bar.addView(off, op);
-        btnPtt = mk("PTT\nmaintenir", 15, Color.rgb(150, 40, 30));
+        btnPtt = mk(sp.getInt("pttmode", 0) == 1 ? "PTT\n1 clic" : "PTT\nmaintenir", 15, Color.rgb(150, 40, 30));
         btnPtt.setOnTouchListener((v, e) -> {
-            if (locked) return true;
+            if (locked && !sp.getBoolean("lockptt", false)) return true;
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     if (!connected || !hasPtt) { Toast.makeText(this, "Pas de liaison ou poste sans PTT", Toast.LENGTH_SHORT).show(); return true; }
@@ -104,10 +105,12 @@ public class MainActivity extends Activity implements Net.Listener {
                         return true;
                     }
                     v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+                    if (sp.getInt("pttmode", 0) == 1) { togglePtt(); return true; }      // un clic = émission, un clic = réception
                     net.ptt(true);
                     return true;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
+                    if (sp.getInt("pttmode", 0) == 1) return true;
                     net.ptt(false);
                     return true;
             }
@@ -122,6 +125,10 @@ public class MainActivity extends Activity implements Net.Listener {
         net = LinkService.get(this);
         net.audioOn = sound;
         view.sender = (act, nx, ny, delta) -> net.touch(act, nx, ny, delta);
+        view.longRight = sp.getBoolean("longright", false);
+        if (getIntent() != null && getIntent().hasExtra("zoom")) view.setZoom(getIntent().getFloatExtra("zoom", 1f), getIntent().getFloatExtra("zcx", 0.5f), getIntent().getFloatExtra("zcy", 0.5f));
+        if (getIntent() != null && getIntent().hasExtra("longright")) { view.longRight = getIntent().getBooleanExtra("longright", false); sp.edit().putBoolean("longright", view.longRight).apply(); }
+        if (getIntent() != null && getIntent().hasExtra("lockptt")) sp.edit().putBoolean("lockptt", getIntent().getBooleanExtra("lockptt", false)).apply();
         showSound();
         setLocked(sp.getBoolean("locked", false));
         immersive();
@@ -132,11 +139,19 @@ public class MainActivity extends Activity implements Net.Listener {
         locked = l;
         sp.edit().putBoolean("locked", l).apply();
         view.locked = l;
-        if (l) net.ptt(false);
-        float a = l ? 0.4f : 1f;
-        btnSound.setAlpha(a); btnSet.setAlpha(a); btnPtt.setAlpha(l || !hasPtt ? 0.4f : 1f); view.setAlpha(l ? 0.75f : 1f);
+        if (l && !sp.getBoolean("lockptt", false)) { stopPttLocal(); net.ptt(false); }
+        applyLockUi();
         refreshRadioBtn();
-        if (l) Toast.makeText(this, "Application verrouillée : appui long sur la touche du poste pour déverrouiller", Toast.LENGTH_LONG).show();
+        if (l) Toast.makeText(this, "Application verrouillée" + (sp.getBoolean("lockptt", false) ? " (PTT actif)" : "") + " : appui long sur la touche du poste pour déverrouiller", Toast.LENGTH_LONG).show();
+    }
+
+    /** Aspect des boutons selon le verrou (le PTT reste utilisable si l'option « verrou sauf PTT » est activée). */
+    void applyLockUi() {
+        float a = locked ? 0.4f : 1f;
+        btnSound.setAlpha(a); btnSet.setAlpha(a);
+        boolean pttOk = hasPtt && (!locked || sp.getBoolean("lockptt", false));
+        btnPtt.setAlpha(pttOk ? 1f : 0.4f);
+        view.setAlpha(locked ? 0.75f : 1f);
     }
 
     void refreshRadioBtn() {
@@ -206,6 +221,7 @@ public class MainActivity extends Activity implements Net.Listener {
     @Override protected void onPause() {
         super.onPause();
         LinkService.target = null;
+        stopPttLocal();
         net.ptt(false);                       // jamais d'émission avec l'écran éteint ou l'appli cachée
         if (sound && net.isRunning()) net.setVideo(false);      // le son continue (service au premier plan), plus d'image
         else { net.stop(); LinkService.end(this); }
@@ -229,9 +245,10 @@ public class MainActivity extends Activity implements Net.Listener {
         // onglets
         LinearLayout tabs = new LinearLayout(this);
         tabs.setOrientation(LinearLayout.HORIZONTAL);
-        final TextView t1 = tab("Cnx à HRlink"), t2 = tab("Mise à jour");
+        final TextView t1 = tab("Cnx à HRlink"), t2 = tab("Mise à jour"), t3 = tab("PTT / écran");
         tabs.addView(t1, new LinearLayout.LayoutParams(0, (int) (44 * d), 1f));
         tabs.addView(t2, new LinearLayout.LayoutParams(0, (int) (44 * d), 1f));
+        tabs.addView(t3, new LinearLayout.LayoutParams(0, (int) (44 * d), 1f));
         root.addView(tabs);
 
         // onglet 1 : connexion
@@ -325,14 +342,72 @@ public class MainActivity extends Activity implements Net.Listener {
 
         final android.widget.ScrollView sv = new android.widget.ScrollView(this);
         final android.widget.FrameLayout body = new android.widget.FrameLayout(this);
+        // onglet 3 : comportement du bouton PTT
+        final LinearLayout pttTab = new LinearLayout(this);
+        pttTab.setOrientation(LinearLayout.VERTICAL);
+        pttTab.setPadding(padh, (int) (8 * d), padh, 0);
+        TextView pttHelp = new TextView(this);
+        pttHelp.setText("Comportement du bouton PTT de la barre de gauche.");
+        pttHelp.setTextSize(13);
+        pttTab.addView(pttHelp);
+        final android.widget.RadioGroup rg = new android.widget.RadioGroup(this);
+        final android.widget.RadioButton rb0 = new android.widget.RadioButton(this), rb1 = new android.widget.RadioButton(this);
+        rb0.setText("Maintenir pour émettre (relâcher = réception)"); rb0.setId(View.generateViewId());
+        rb1.setText("Un clic pour émettre, un clic pour recevoir"); rb1.setId(View.generateViewId());
+        rg.addView(rb0); rg.addView(rb1);
+        rg.check(sp.getInt("pttmode", 0) == 1 ? rb1.getId() : rb0.getId());
+        pttTab.addView(rg);
+        final TextView toLabel = new TextView(this);
+        toLabel.setText("Délai de sécurité (retour automatique en réception) :");
+        toLabel.setTextSize(13);
+        pttTab.addView(toLabel);
+        final android.widget.Spinner toSp = new android.widget.Spinner(this);
+        final int[] secs = PTT_SECS;
+        String[] lab = new String[secs.length];
+        for (int i = 0; i < secs.length; i++) lab[i] = secs[i] < 60 ? secs[i] + " s" : (secs[i] / 60) + " min";
+        toSp.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, lab));
+        int cur = sp.getInt("ptttimeout", 300), sel = 4;
+        for (int i = 0; i < secs.length; i++) if (secs[i] == cur) sel = i;
+        toSp.setSelection(sel);
+        pttTab.addView(toSp);
+        final TextView toNote = new TextView(this);
+        toNote.setText("Le délai ne s'applique qu'au mode « un clic » (jusqu'à 30 min). HamRadioLink a aussi son propre délai de sécurité (clic droit sur PTT) : le plus court des deux coupe l'émission.");
+        toNote.setTextSize(11);
+        pttTab.addView(toNote);
+        final android.widget.Switch swRight = new android.widget.Switch(this);
+        swRight.setText("Appui long = clic droit de HamRadioLink (verrouille un organe)");
+        swRight.setChecked(sp.getBoolean("longright", false));
+        swRight.setOnCheckedChangeListener((b, on) -> { sp.edit().putBoolean("longright", on).apply(); view.longRight = on; });
+        final android.widget.Switch swLock = new android.widget.Switch(this);
+        swLock.setText("Le verrou laisse le PTT actif");
+        swLock.setChecked(sp.getBoolean("lockptt", false));
+        swLock.setOnCheckedChangeListener((b, on) -> { sp.edit().putBoolean("lockptt", on).apply(); applyLockUi(); });
+        LinearLayout.LayoutParams swp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        swp.setMargins(0, (int) (10 * d), 0, 0);
+        pttTab.addView(swRight, swp);
+        pttTab.addView(swLock, swp);
+        TextView zoomNote = new TextView(this);
+        zoomNote.setText("Zoom : deux doigts qui s'écartent (jusqu'à ×5), puis un doigt pour déplacer la vue ; deux doigts qui glissent ensemble = molette.");
+        zoomNote.setTextSize(11);
+        pttTab.addView(zoomNote);
+        final Runnable enableTo = () -> { boolean on = rb1.isChecked(); toSp.setEnabled(on); toSp.setAlpha(on ? 1f : 0.4f); toLabel.setAlpha(on ? 1f : 0.4f); };
+        enableTo.run();
+        rg.setOnCheckedChangeListener((g, id) -> { sp.edit().putInt("pttmode", id == rb1.getId() ? 1 : 0).apply(); enableTo.run(); if (id != rb1.getId()) stopPttLocal(); refreshPttLabel(); });
+        toSp.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(android.widget.AdapterView<?> p, View v, int pos, long id) { sp.edit().putInt("ptttimeout", secs[pos]).apply(); }
+            @Override public void onNothingSelected(android.widget.AdapterView<?> p) { }
+        });
         body.addView(cnx);
         body.addView(upd);
+        body.addView(pttTab);
         sv.addView(body);
         root.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        final Runnable show1 = () -> { cnx.setVisibility(View.VISIBLE); upd.setVisibility(View.GONE); selectTab(t1, t2); };
-        final Runnable show2 = () -> { cnx.setVisibility(View.GONE); upd.setVisibility(View.VISIBLE); selectTab(t2, t1); };
+        final Runnable show1 = () -> { cnx.setVisibility(View.VISIBLE); upd.setVisibility(View.GONE); pttTab.setVisibility(View.GONE); selectTab(t1, t2, t3); };
+        final Runnable show2 = () -> { cnx.setVisibility(View.GONE); upd.setVisibility(View.VISIBLE); pttTab.setVisibility(View.GONE); selectTab(t2, t1, t3); };
+        final Runnable show3 = () -> { cnx.setVisibility(View.GONE); upd.setVisibility(View.GONE); pttTab.setVisibility(View.VISIBLE); selectTab(t3, t1, t2); };
         t1.setOnClickListener(v -> show1.run());
         t2.setOnClickListener(v -> show2.run());
+        t3.setOnClickListener(v -> show3.run());
         show1.run();
 
         new AlertDialog.Builder(this).setTitle("Réglages").setView(root).setCancelable(!first)
@@ -354,9 +429,9 @@ public class MainActivity extends Activity implements Net.Listener {
         return v;
     }
 
-    void selectTab(TextView on, TextView off) {
+    void selectTab(TextView on, TextView... others) {
         on.setTextColor(Color.rgb(255, 179, 0)); on.setBackgroundColor(Color.rgb(50, 56, 70)); on.setTypeface(null, android.graphics.Typeface.BOLD);
-        off.setTextColor(Color.rgb(170, 175, 185)); off.setBackgroundColor(Color.TRANSPARENT); off.setTypeface(null, android.graphics.Typeface.NORMAL);
+        for (TextView off : others) { off.setTextColor(Color.rgb(170, 175, 185)); off.setBackgroundColor(Color.TRANSPARENT); off.setTypeface(null, android.graphics.Typeface.NORMAL); }
     }
 
     String versionName() {
@@ -435,7 +510,7 @@ public class MainActivity extends Activity implements Net.Listener {
             connected = c;
             state.setText(c ? "● connecté" : s);
             state.setTextColor(c ? Color.rgb(70, 224, 112) : Color.rgb(255, 180, 60));
-            if (!c) { view.setStatus(s); if (keyed) { keyed = false; paint(btnPtt, Color.rgb(150, 40, 30)); } }
+            if (!c) { view.setStatus(s); keyed = false; pttOn = false; pttHandler.removeCallbacks(pttTick); refreshPttLabel(); }
         });
     }
 
@@ -447,7 +522,7 @@ public class MainActivity extends Activity implements Net.Listener {
             String name = m.containsKey("name") ? m.get("name") : "";
             radioName = name; refreshRadioBtn();
             hasPtt = "1".equals(m.get("ptt"));
-            btnPtt.setAlpha(hasPtt && !locked ? 1f : 0.4f);
+            applyLockUi();
             radios.clear();
             String r = m.containsKey("radios") ? m.get("radios") : "";
             if (!r.isEmpty()) for (String it : r.split("\\|")) { int i = it.indexOf(':'); if (i > 0) radios.add(new String[]{it.substring(0, i), it.substring(i + 1)}); }
@@ -477,6 +552,65 @@ public class MainActivity extends Activity implements Net.Listener {
 
     @Override public void onError(String s) { runOnUiThread(() -> Toast.makeText(this, s, Toast.LENGTH_LONG).show()); }
 
+    // ---------------------------------------------------------------- saisie d'une fréquence (appui bref sur un afficheur de fréquence)
+    @Override public void onFreq(String id, String label, long hz) { runOnUiThread(() -> freqDialog(id, label, hz)); }
+
+    /** MHz avec séparateur (14.074 ou 14,074) ; sans séparateur : 1 à 3 chiffres = MHz, 4 à 6 = kHz, 7 ou plus = Hz. Renvoie -1 si illisible. */
+    static long parseFreq(String s) {
+        try {
+            s = s.trim().replace(',', '.').replace(" ", "");
+            if (s.isEmpty() || s.equals(".")) return -1;
+            if (s.contains(".")) return Math.round(Double.parseDouble(s) * 1e6);
+            long v = Long.parseLong(s);
+            if (s.length() <= 3) return v * 1000000L;
+            if (s.length() <= 6) return v * 1000L;
+            return v;
+        } catch (NumberFormatException e) { return -1; }
+    }
+
+    static String grouped(long hz) { return String.format(java.util.Locale.FRANCE, "%,d", hz).replace('\u202f', ' '); }
+
+    void freqDialog(final String id, String label, long hz) {
+        float d = getResources().getDisplayMetrics().density;
+        final EditText et = new EditText(this);
+        et.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        et.setSingleLine();
+        et.setTextSize(26);
+        et.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI | android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+        et.setText(String.format(java.util.Locale.US, "%.6f", hz / 1e6));
+        et.selectAll();
+        final TextView prev = new TextView(this);
+        prev.setTextSize(15);
+        prev.setPadding(0, (int) (6 * d), 0, 0);
+        TextView help = new TextView(this);
+        help.setText("MHz avec le point (14.074), ou kHz (14074), ou Hz (14074000).");
+        help.setTextSize(11);
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.VERTICAL);
+        l.setPadding((int) (20 * d), (int) (10 * d), (int) (20 * d), 0);
+        l.addView(et); l.addView(prev); l.addView(help);
+        final android.text.TextWatcher tw = new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
+            @Override public void afterTextChanged(android.text.Editable s) { long f = parseFreq(s.toString()); prev.setText(f >= 1000 ? "= " + grouped(f) + " Hz" : "valeur illisible"); }
+        };
+        et.addTextChangedListener(tw);
+        tw.afterTextChanged(et.getText());
+        final AlertDialog dlg = new AlertDialog.Builder(this).setTitle("Fréquence " + label)
+                .setView(l).setPositiveButton("Valider", null).setNegativeButton("Annuler", null)
+                .setOnDismissListener(x -> immersive()).create();
+        dlg.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
+        dlg.show();
+        final Runnable ok = () -> {
+            long f = parseFreq(et.getText().toString());
+            if (f < 1000) { Toast.makeText(this, "Fréquence illisible", Toast.LENGTH_SHORT).show(); return; }
+            net.sendFreq(id, f);
+            dlg.dismiss();
+        };
+        dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> ok.run());
+        et.setOnEditorActionListener((v, a, ev) -> { ok.run(); return true; });
+    }
+
     // première connexion TLS : empreinte du certificat à comparer à celle de HamRadioLink
     @Override public boolean onTrust(String fp) {
         final java.util.concurrent.ArrayBlockingQueue<Boolean> q = new java.util.concurrent.ArrayBlockingQueue<>(1);
@@ -492,7 +626,61 @@ public class MainActivity extends Activity implements Net.Listener {
     @Override public String getFp(String key) { return ""; }
     @Override public void setFp(String key, String fp) { }
 
+    // ---------------------------------------------------------------- PTT : maintenu ou « un clic » avec délai
+    static final int[] PTT_SECS = {30, 60, 120, 180, 300, 600, 900, 1200, 1500, 1800};
+    final android.os.Handler pttHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    boolean pttOn; long pttStart, lastPttTap;
+    final Runnable pttTick = new Runnable() {
+        @Override public void run() {
+            if (!pttOn) return;
+            int left = sp.getInt("ptttimeout", 300) - (int) ((android.os.SystemClock.elapsedRealtime() - pttStart) / 1000);
+            if (left <= 0) { stopPttLocal(); Toast.makeText(MainActivity.this, "Fin du délai d'émission : retour en réception", Toast.LENGTH_LONG).show(); return; }
+            refreshPttLabel();
+            pttHandler.postDelayed(this, 1000);
+        }
+    };
+
+    void togglePtt() {
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (now - lastPttTap < 400) return;               // anti double-appui
+        lastPttTap = now;
+        if (pttOn) { stopPttLocal(); return; }
+        pttOn = true; pttStart = now;
+        net.ptt(true);
+        pttHandler.removeCallbacks(pttTick); pttHandler.post(pttTick);
+    }
+
+    /** Remet l'appli en réception (fin du mode « un clic », délai écoulé, verrou, pause, liaison perdue). */
+    void stopPttLocal() {
+        boolean was = pttOn; pttOn = false;
+        pttHandler.removeCallbacks(pttTick);
+        if (was) net.ptt(false);
+        refreshPttLabel();
+    }
+
+    String pttIdleLabel() { return sp.getInt("pttmode", 0) == 1 ? "PTT\n1 clic" : "PTT\nmaintenir"; }
+
+    void refreshPttLabel() {
+        if (btnPtt == null) return;
+        if (keyed || pttOn) {
+            String t = "ÉMISSION";
+            if (pttOn && sp.getInt("pttmode", 0) == 1) {
+                int left = Math.max(0, sp.getInt("ptttimeout", 300) - (int) ((android.os.SystemClock.elapsedRealtime() - pttStart) / 1000));
+                t += "\n" + (left / 60) + ":" + String.format("%02d", left % 60);
+            }
+            btnPtt.setText(t);
+            paint(btnPtt, Color.rgb(235, 30, 30));
+        } else {
+            btnPtt.setText(pttIdleLabel());
+            paint(btnPtt, Color.rgb(150, 40, 30));
+        }
+    }
+
     @Override public void onKeyed(boolean k) {
-        runOnUiThread(() -> { keyed = k; paint(btnPtt, k ? Color.rgb(235, 30, 30) : Color.rgb(150, 40, 30)); btnPtt.setText(k ? "ÉMISSION" : "PTT\nmaintenir"); });
+        runOnUiThread(() -> {
+            keyed = k;
+            if (!k && pttOn) { pttOn = false; pttHandler.removeCallbacks(pttTick); net.ptt(false); }      // le PC a coupé l'émission (délai, liaison…)
+            refreshPttLabel();
+        });
     }
 }

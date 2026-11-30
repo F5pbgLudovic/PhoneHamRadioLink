@@ -1,5 +1,11 @@
 # Historique des versions
 
+## 1.02 — 2026-11-30
+
+- **Réglages > onglet « PTT / écran »** : PTT *maintenu* ou *un clic pour émettre, un clic pour recevoir* avec délai de sécurité de 30 s à 30 min (compte à rebours sur le bouton) ; **appui long = clic droit désactivé par défaut** (option) ; option **le verrou laisse le PTT actif**.
+- **Zoom à deux doigts** (jusqu'à ×5) et **déplacement à un doigt** ; molette = deux doigts qui glissent ensemble.
+- **Fréquence au clavier** : appui bref sur l'afficheur de fréquence (HamRadioLink **1.37 ou plus**) ; saisie en MHz, kHz ou Hz.
+
 ## 1.01 — 2026-11-30
 
 - **Accès par Internet** : identifiant facultatif et **liaison TLS 1.2** (HamRadioLink 1.36 ou plus) ; certificat auto-signé reconnu par son **empreinte SHA-256** (demandée à la première connexion, refus si elle change, bouton « Oublier le certificat mémorisé ») ; après un refus (mot de passe, certificat) l'appli ne réessaie plus (le serveur bloque l'adresse après 5 échecs).

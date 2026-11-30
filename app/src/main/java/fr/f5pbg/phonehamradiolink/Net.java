@@ -39,6 +39,7 @@ class Net {
         void onMenu(String[] labels, boolean[] checked, boolean[] enabled);
         void onError(String s);
         void onKeyed(boolean keyed);
+        void onFreq(String id, String label, long hz);        // le PC demande la saisie d'une fréquence (appui bref sur un afficheur)
         boolean onTrust(String fingerprint);          // première connexion TLS : faire confiance à cette empreinte ? (appelé hors du fil de l'interface, bloquant)
         String getFp(String key);
         void setFp(String key, String fp);
@@ -104,6 +105,8 @@ class Net {
         b.put((byte) (delta >> 8)).put((byte) delta);
         send('T', b.array());
     }
+
+    void sendFreq(String id, long hz) { send('Z', (id + "\n" + hz).getBytes(StandardCharsets.UTF_8)); }
 
     void selectRadio(String key) { send('R', key.getBytes(StandardCharsets.UTF_8)); }
 
@@ -278,6 +281,7 @@ class Net {
                 ui.onState("Connecté — " + new String(d, StandardCharsets.UTF_8), true);
                 if (audioOn) send('A', new byte[]{1});
                 if (!videoOn) send('V', new byte[]{0});
+                send('Y', new byte[]{1});               // capacités : saisie de fréquence au clavier du téléphone
                 break;
             case 'X':
                 fatal = true;
@@ -310,6 +314,11 @@ class Net {
                     chk[k] = l.charAt(0) == '1'; en[k] = l.charAt(1) == '1'; lab[k] = l.substring(2); k++;
                 }
                 ui.onMenu(lab, chk, en);
+                break;
+            }
+            case 'K': {
+                String[] p = new String(d, StandardCharsets.UTF_8).split("\n");
+                if (p.length >= 3) { try { ui.onFreq(p[0], p[1], Long.parseLong(p[2].trim())); } catch (NumberFormatException e) { } }
                 break;
             }
             case 'E': ui.onError(new String(d, StandardCharsets.UTF_8)); break;

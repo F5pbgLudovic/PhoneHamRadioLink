@@ -14,96 +14,163 @@ import android.view.ViewConfiguration;
 
 /**
  * Affiche la face avant envoyée par le PC et transforme les touchers en ordres :
- *  - un doigt : clic (bref), glisser (potentiomètres, curseurs), appui long = clic droit ;
- *  - deux doigts, glisser vertical = molette (réglage de fréquence, etc.).
+ *  - un doigt : clic (bref), glisser (potentiomètres, curseurs) ; appui long = clic droit seulement si l'option est activée ;
+ *  - deux doigts qui s'écartent ou se rapprochent : zoom (jusqu'à x5) ; ensuite un doigt déplace la vue (le glisser de
+ *    potentiomètre n'est plus possible tant que la vue est agrandie : utiliser la molette à deux doigts, ou revenir à x1) ;
+ *  - deux doigts qui glissent ensemble verticalement sans changer d'écart : molette.
  */
 class RemoteView extends View {
     interface Sender { void touch(int act, float nx, float ny, int delta); }
+    static final float MAX_ZOOM = 5f;
 
     Sender sender;
     volatile boolean locked;      // application verrouillée : aucun toucher n'est transmis
+    volatile boolean longRight;   // option : appui long = clic droit de HamRadioLink (verrouille un organe)
     Bitmap frame;
     String status = "";
     final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
     final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
+    final Paint badge = new Paint(Paint.ANTI_ALIAS_FLAG);
     final RectF dst = new RectF();
     final Handler h = new Handler(Looper.getMainLooper());
-    final float slop;
+    final float slop, density;
+
+    // zoom : zoom >= 1 ; (zcx, zcy) = point de l'image (coordonnées 0..1) vu au centre de l'écran
+    float zoom = 1f, zcx = 0.5f, zcy = 0.5f;
 
     // état du geste
-    boolean down, sentDown, longDone, multi;
-    float x0, y0, lastY2, acc;
+    boolean down, sentDown, longDone, multi, panning;
+    int mode2;                    // deux doigts : 0 indécis, 1 zoom, 2 molette
+    float x0, y0, lastX, lastY, d0, lastDist, lastFx, lastFy, acc;
     long lastMove;
     final Runnable longPress = new Runnable() {
         @Override public void run() {
-            if (down && !sentDown && !multi) { longDone = true; send(3, x0, y0, 0); performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); }
+            if (longRight && down && !sentDown && !multi && !panning) { longDone = true; send(3, x0, y0, 0); performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); }
         }
     };
 
     RemoteView(Context c) {
         super(c);
+        density = c.getResources().getDisplayMetrics().density;
         setBackgroundColor(Color.rgb(12, 15, 21));
         slop = ViewConfiguration.get(c).getScaledTouchSlop() * 1.2f;
         text.setColor(Color.rgb(200, 210, 225));
-        text.setTextSize(15 * c.getResources().getDisplayMetrics().density);
+        text.setTextSize(15 * density);
         text.setTextAlign(Paint.Align.CENTER);
+        badge.setColor(Color.rgb(255, 179, 0));
+        badge.setTextSize(13 * density);
+        badge.setTextAlign(Paint.Align.RIGHT);
     }
 
     void setFrame(Bitmap b) { frame = b; postInvalidateOnAnimation(); }
     void setStatus(String s) { status = s; postInvalidateOnAnimation(); }
+
+    /** Pour les essais : fixe le zoom et le centre. */
+    void setZoom(float z, float cx, float cy) { zoom = Math.max(1f, Math.min(MAX_ZOOM, z)); zcx = cx; zcy = cy; postInvalidateOnAnimation(); }
+
+    // ---------------------------------------------------------------- zoom / déplacement
+    void computeDst() {
+        if (frame == null || getWidth() == 0) return;
+        float fit = Math.min(getWidth() / (float) frame.getWidth(), getHeight() / (float) frame.getHeight());
+        float w = frame.getWidth() * fit * zoom, hh = frame.getHeight() * fit * zoom;
+        float left = getWidth() / 2f - zcx * w, top = getHeight() / 2f - zcy * hh;
+        if (w <= getWidth()) left = (getWidth() - w) / 2f; else left = Math.max(getWidth() - w, Math.min(0f, left));
+        if (hh <= getHeight()) top = (getHeight() - hh) / 2f; else top = Math.max(getHeight() - hh, Math.min(0f, top));
+        zcx = (getWidth() / 2f - left) / w; zcy = (getHeight() / 2f - top) / hh;
+        dst.set(left, top, left + w, top + hh);
+    }
+
+    /** Change le zoom en gardant sous le point (fx, fy) le même endroit de l'image. */
+    void zoomAt(float fx, float fy, float nz) {
+        if (frame == null) return;
+        computeDst();
+        float nx = (fx - dst.left) / dst.width(), ny = (fy - dst.top) / dst.height();
+        nz = Math.max(1f, Math.min(MAX_ZOOM, nz));
+        float fit = Math.min(getWidth() / (float) frame.getWidth(), getHeight() / (float) frame.getHeight());
+        float w = frame.getWidth() * fit * nz, hh = frame.getHeight() * fit * nz;
+        float left = fx - nx * w, top = fy - ny * hh;
+        zoom = nz; zcx = (getWidth() / 2f - left) / w; zcy = (getHeight() / 2f - top) / hh;
+        computeDst(); invalidate();
+    }
+
+    void panBy(float dx, float dy) {
+        if (frame == null) return;
+        computeDst();
+        float left = dst.left + dx, top = dst.top + dy;
+        zcx = (getWidth() / 2f - left) / dst.width(); zcy = (getHeight() / 2f - top) / dst.height();
+        computeDst(); invalidate();
+    }
 
     @Override protected void onDraw(Canvas c) {
         if (frame == null) {
             c.drawText(status, getWidth() / 2f, getHeight() / 2f, text);
             return;
         }
-        float s = Math.min(getWidth() / (float) frame.getWidth(), getHeight() / (float) frame.getHeight());
-        float w = frame.getWidth() * s, hh = frame.getHeight() * s;
-        dst.set((getWidth() - w) / 2f, (getHeight() - hh) / 2f, (getWidth() + w) / 2f, (getHeight() + hh) / 2f);
+        computeDst();
         c.drawBitmap(frame, null, dst, paint);
+        if (zoom > 1.02f) c.drawText(String.format("×%.1f", zoom), getWidth() - 8 * density, 20 * density, badge);
     }
 
     private void send(int act, float x, float y, int delta) {
         if (sender == null || frame == null || dst.width() < 1) return;
+        computeDst();
         float nx = (x - dst.left) / dst.width(), ny = (y - dst.top) / dst.height();
         if (act == 0 || act == 3 || act == 4) { if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return; }
         nx = Math.max(0f, Math.min(1f, nx)); ny = Math.max(0f, Math.min(1f, ny));
         sender.touch(act, nx, ny, delta);
     }
 
+    private static float dist(MotionEvent e) { float dx = e.getX(0) - e.getX(1), dy = e.getY(0) - e.getY(1); return (float) Math.hypot(dx, dy); }
+
     @Override public boolean onTouchEvent(MotionEvent e) {
-        if (locked) { h.removeCallbacks(longPress); down = false; sentDown = false; multi = false; return true; }
+        if (locked) { h.removeCallbacks(longPress); down = false; sentDown = false; multi = false; panning = false; return true; }
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
-                down = true; sentDown = false; longDone = false; multi = false; acc = 0;
-                x0 = e.getX(); y0 = e.getY();
-                h.postDelayed(longPress, 550);
+                down = true; sentDown = false; longDone = false; multi = false; panning = false; acc = 0;
+                x0 = lastX = e.getX(); y0 = lastY = e.getY();
+                if (longRight) h.postDelayed(longPress, 550);
                 return true;
             case MotionEvent.ACTION_POINTER_DOWN:
-                // deuxième doigt : molette ; le geste à un doigt est annulé (relâché s'il était commencé)
                 h.removeCallbacks(longPress);
                 if (!multi) {
                     if (sentDown) send(2, e.getX(0), e.getY(0), 0);
-                    multi = true; sentDown = false;
-                    lastY2 = (e.getY(0) + e.getY(1)) / 2f;
+                    multi = true; sentDown = false; panning = false; mode2 = 0; acc = 0;
+                    d0 = lastDist = dist(e); lastFx = (e.getX(0) + e.getX(1)) / 2f; lastFy = (e.getY(0) + e.getY(1)) / 2f;
                 }
                 return true;
             case MotionEvent.ACTION_MOVE:
                 if (multi && e.getPointerCount() >= 2) {
-                    float cy = (e.getY(0) + e.getY(1)) / 2f, cx = (e.getX(0) + e.getX(1)) / 2f;
-                    acc += lastY2 - cy; lastY2 = cy;
-                    float step = 38 * getResources().getDisplayMetrics().density / 2f;
-                    while (Math.abs(acc) >= step) {
-                        int dir = acc > 0 ? 1 : -1; acc -= dir * step;
-                        send(4, cx, cy, dir * 120);
+                    float d = dist(e), fx = (e.getX(0) + e.getX(1)) / 2f, fy = (e.getY(0) + e.getY(1)) / 2f;
+                    float step = 38 * density / 2f;
+                    if (mode2 == 0) {
+                        if (Math.abs(d - d0) > 20 * density) { mode2 = 1; lastDist = d; }
+                        else { acc += lastFy - fy; if (Math.abs(acc) >= step) mode2 = 2; }
                     }
+                    if (mode2 == 1) {
+                        if (lastDist > 1f) zoomAt(fx, fy, zoom * (d / lastDist));
+                        panBy(fx - lastFx, fy - lastFy);
+                        lastDist = d;
+                    } else if (mode2 == 2) {
+                        acc += lastFy - fy;
+                        while (Math.abs(acc) >= step) {
+                            int dir = acc > 0 ? 1 : -1; acc -= dir * step;
+                            send(4, fx, fy, dir * 120);
+                        }
+                    }
+                    lastFx = fx; lastFy = fy;
                     return true;
                 }
                 if (!down || multi || longDone) return true;
-                if (!sentDown) {
+                if (!sentDown && !panning) {
                     if (Math.hypot(e.getX() - x0, e.getY() - y0) < slop) return true;
                     h.removeCallbacks(longPress);
-                    send(0, x0, y0, 0); sentDown = true;
+                    if (zoom > 1.02f) { panning = true; lastX = e.getX(); lastY = e.getY(); }
+                    else { send(0, x0, y0, 0); sentDown = true; }
+                }
+                if (panning) {
+                    panBy(e.getX() - lastX, e.getY() - lastY);
+                    lastX = e.getX(); lastY = e.getY();
+                    return true;
                 }
                 long now = e.getEventTime();
                 if (now - lastMove >= 25) { lastMove = now; send(1, e.getX(), e.getY(), 0); }
@@ -111,13 +178,14 @@ class RemoteView extends View {
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL:
                 h.removeCallbacks(longPress);
-                if (down && !multi && !longDone) {
+                if (down && !multi && !longDone && !panning) {
                     if (e.getActionMasked() == MotionEvent.ACTION_UP) {
                         if (!sentDown) send(0, x0, y0, 0);
                         send(2, e.getX(), e.getY(), 0);
                     } else if (sentDown) send(2, e.getX(), e.getY(), 0);
                 }
-                down = false; sentDown = false; multi = false; longDone = false;
+                if (zoom < 1.08f && zoom != 1f) { zoom = 1f; zcx = zcy = 0.5f; invalidate(); }      // presque revenu à x1 : on recale
+                down = false; sentDown = false; multi = false; longDone = false; panning = false;
                 return true;
             case MotionEvent.ACTION_POINTER_UP:
                 return true;

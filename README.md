@@ -7,10 +7,11 @@
 ![Face avant en paysage](docs/face-avant.png)
 
 ## Fonctions
-- **Face avant fidèle** : l'image de la fenêtre HamRadioLink du poste affiché ; un doigt = clic / glisser (potentiomètres) ; **appui long = clic droit** (verrou d'un organe, menus) ; **deux doigts, glisser vertical = molette** (fréquence…). Les menus qui s'ouvriraient sur le PC s'affichent en liste sur le téléphone.
+- **Face avant fidèle** : l'image de la fenêtre HamRadioLink du poste affiché ; un doigt = clic / glisser (potentiomètres) ; appui long = clic droit (option, verrouille un organe) ; **deux doigts, glisser vertical = molette** (fréquence…). Les menus qui s'ouvriraient sur le PC s'affichent en liste sur le téléphone.
 - **Son de réception** de la carte son du poste, en continu, **écran éteint** grâce à un service au premier plan (notification avec bouton Arrêter).
 - **Émission** : bouton **PTT** à maintenir + micro du téléphone vers la carte son d'émission du poste. Le PTT est **relâché** si le téléphone ne renouvelle plus l'appui (1,2 s), si la liaison tombe, si l'appli quitte l'écran ou si le serveur s'arrête.
 - **Verrou** : appui long sur la touche du poste ; tout est ignoré (image, PTT, son, réglages, arrêt, touche Retour) jusqu'au déverrouillage par un nouvel appui long. **Sigle rond** = couper l'application (avec confirmation).
+- **PTT** au choix : maintenu, ou **un clic pour émettre / un clic pour recevoir** avec délai de sécurité de 30 s à 30 min ; **zoom à deux doigts** (×5) puis déplacement à un doigt ; **fréquence au clavier** par un appui bref sur l'afficheur (HamRadioLink 1.37) ; option « le verrou laisse le PTT actif ».
 - **Mise à jour intégrée** : Réglages > onglet **Mise à jour** (automatique ou manuelle) depuis les *releases* de ce dépôt.
 - **Sécurité** : défi-réponse HMAC-SHA256 (le mot de passe ne circule pas) ; refusés à distance : éteindre le poste, MENU, Mesure ROS. Liaison **chiffrée TLS 1.2** pour Internet (empreinte du certificat vérifiée, identifiant + mot de passe) ; en clair, réseau local seulement.
 
@@ -43,10 +44,11 @@ Licence **GNU GPL v3** — voir [LICENSE](LICENSE) et [THIRD-PARTY-NOTICES.md](T
 ![Front panel in landscape](docs/face-avant.png)
 
 ## Features
-- **Faithful front panel**: the picture of the HamRadioLink window of the displayed radio; one finger = click / drag (knobs); **long press = right click** (lock a control, menus); **two fingers, vertical drag = mouse wheel** (frequency…). Menus that would open on the PC are shown as a list on the phone.
+- **Faithful front panel**: the picture of the HamRadioLink window of the displayed radio; one finger = click / drag (knobs); long press = right click (option, locks a control); **two fingers, vertical drag = mouse wheel** (frequency…). Menus that would open on the PC are shown as a list on the phone.
 - **Receive audio** from the radio's sound card, continuously, **screen off** thanks to a foreground service (notification with a Stop button).
 - **Transmit**: hold-to-talk **PTT** button + phone microphone to the radio's transmit sound card. PTT is **released** if the phone stops renewing the press (1.2 s), if the link drops, if the app leaves the screen or if the server stops.
 - **Lock**: long press the radio key; everything is ignored (picture, PTT, sound, settings, quit, Back key) until a new long press unlocks it. **Round power icon** = quit the app (with confirmation).
+- **PTT** your way: hold, or **one tap to transmit / one tap to receive** with a 30 s to 30 min safety time-out; **two-finger zoom** (×5) then one-finger panning; **frequency by keypad** with a short tap on the display (HamRadioLink 1.37); « lock leaves PTT active » option.
 - **Built-in updates**: Réglages (settings) > **Mise à jour** tab (automatic or manual) from this repository's *releases*.
 - **Security**: HMAC-SHA256 challenge (the password never travels); refused remotely: power off, MENU, SWR measurement. **TLS 1.2** encryption for the Internet (certificate fingerprint checked, user name + password); plain link on the local network only.
 
