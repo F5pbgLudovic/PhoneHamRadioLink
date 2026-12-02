@@ -94,9 +94,10 @@ public class MainActivity extends Activity implements Net.Listener {
         LinearLayout.LayoutParams op = new LinearLayout.LayoutParams((int) (46 * d), (int) (46 * d));
         op.gravity = Gravity.CENTER_HORIZONTAL; op.setMargins(0, (int) (2 * d), 0, (int) (6 * d));
         bar.addView(off, op);
-        btnPtt = mk(sp.getInt("pttmode", 0) == 1 ? "PTT\n1 clic" : "PTT\nmaintenir", 15, Color.rgb(150, 40, 30));
+        btnPtt = mk(sp.getInt("pttmode", 0) == 2 ? "PTT\ndésactivé" : sp.getInt("pttmode", 0) == 1 ? "PTT\n1 clic" : "PTT\nmaintenir", 15, Color.rgb(150, 40, 30));
         btnPtt.setOnTouchListener((v, e) -> {
             if (locked && !sp.getBoolean("lockptt", false)) return true;
+            if (sp.getInt("pttmode", 0) == 2) { if (e.getActionMasked() == MotionEvent.ACTION_DOWN) Toast.makeText(this, "PTT désactivé (Réglages > PTT / écran)", Toast.LENGTH_SHORT).show(); return true; }
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     if (!connected || !hasPtt) { Toast.makeText(this, "Pas de liaison ou poste sans PTT", Toast.LENGTH_SHORT).show(); return true; }
@@ -125,10 +126,10 @@ public class MainActivity extends Activity implements Net.Listener {
         net = LinkService.get(this);
         net.audioOn = sound;
         view.sender = (act, nx, ny, delta) -> net.touch(act, nx, ny, delta);
-        view.longRight = sp.getBoolean("longright", false);
+        view.longRight = sp.getBoolean("longpress", true);
         view.tapHook = (nx, ny) -> freqTap(nx, ny);
         if (getIntent() != null && getIntent().hasExtra("zoom")) view.setZoom(getIntent().getFloatExtra("zoom", 1f), getIntent().getFloatExtra("zcx", 0.5f), getIntent().getFloatExtra("zcy", 0.5f));
-        if (getIntent() != null && getIntent().hasExtra("longright")) { view.longRight = getIntent().getBooleanExtra("longright", false); sp.edit().putBoolean("longright", view.longRight).apply(); }
+        if (getIntent() != null && getIntent().hasExtra("longright")) { view.longRight = getIntent().getBooleanExtra("longright", true); sp.edit().putBoolean("longpress", view.longRight).apply(); }
         if (getIntent() != null && getIntent().hasExtra("lockptt")) sp.edit().putBoolean("lockptt", getIntent().getBooleanExtra("lockptt", false)).apply();
         showSound();
         setLocked(sp.getBoolean("locked", false));
@@ -150,7 +151,7 @@ public class MainActivity extends Activity implements Net.Listener {
     void applyLockUi() {
         float a = locked ? 0.4f : 1f;
         btnSound.setAlpha(a); btnSet.setAlpha(a);
-        boolean pttOk = hasPtt && (!locked || sp.getBoolean("lockptt", false));
+        boolean pttOk = hasPtt && sp.getInt("pttmode", 0) != 2 && (!locked || sp.getBoolean("lockptt", false));
         btnPtt.setAlpha(pttOk ? 1f : 0.4f);
         view.setAlpha(locked ? 0.75f : 1f);
     }
@@ -352,11 +353,12 @@ public class MainActivity extends Activity implements Net.Listener {
         pttHelp.setTextSize(13);
         pttTab.addView(pttHelp);
         final android.widget.RadioGroup rg = new android.widget.RadioGroup(this);
-        final android.widget.RadioButton rb0 = new android.widget.RadioButton(this), rb1 = new android.widget.RadioButton(this);
+        final android.widget.RadioButton rb0 = new android.widget.RadioButton(this), rb1 = new android.widget.RadioButton(this), rb2 = new android.widget.RadioButton(this);
         rb0.setText("Maintenir pour émettre (relâcher = réception)"); rb0.setId(View.generateViewId());
         rb1.setText("Un clic pour émettre, un clic pour recevoir"); rb1.setId(View.generateViewId());
-        rg.addView(rb0); rg.addView(rb1);
-        rg.check(sp.getInt("pttmode", 0) == 1 ? rb1.getId() : rb0.getId());
+        rb2.setText("PTT désactivé (écoute seule : le bouton ne fait rien)"); rb2.setId(View.generateViewId());
+        rg.addView(rb0); rg.addView(rb1); rg.addView(rb2);
+        rg.check(sp.getInt("pttmode", 0) == 2 ? rb2.getId() : sp.getInt("pttmode", 0) == 1 ? rb1.getId() : rb0.getId());
         pttTab.addView(rg);
         final TextView toLabel = new TextView(this);
         toLabel.setText("Délai de sécurité (retour automatique en réception) :");
@@ -376,9 +378,9 @@ public class MainActivity extends Activity implements Net.Listener {
         toNote.setTextSize(11);
         pttTab.addView(toNote);
         final android.widget.Switch swRight = new android.widget.Switch(this);
-        swRight.setText("Appui long = clic droit de HamRadioLink (verrouille un organe)");
-        swRight.setChecked(sp.getBoolean("longright", false));
-        swRight.setOnCheckedChangeListener((b, on) -> { sp.edit().putBoolean("longright", on).apply(); view.longRight = on; });
+        swRight.setText("Appui long = clic droit de HamRadioLink (verrouille un organe) ; sur une flèche d'accord : appui continu (HamRadioLink 1.47 ou plus)");
+        swRight.setChecked(sp.getBoolean("longpress", true));
+        swRight.setOnCheckedChangeListener((b, on) -> { sp.edit().putBoolean("longpress", on).apply(); view.longRight = on; });
         final android.widget.Switch swLock = new android.widget.Switch(this);
         swLock.setText("Le verrou laisse le PTT actif");
         swLock.setChecked(sp.getBoolean("lockptt", false));
@@ -393,7 +395,7 @@ public class MainActivity extends Activity implements Net.Listener {
         pttTab.addView(zoomNote);
         final Runnable enableTo = () -> { boolean on = rb1.isChecked(); toSp.setEnabled(on); toSp.setAlpha(on ? 1f : 0.4f); toLabel.setAlpha(on ? 1f : 0.4f); };
         enableTo.run();
-        rg.setOnCheckedChangeListener((g, id) -> { sp.edit().putInt("pttmode", id == rb1.getId() ? 1 : 0).apply(); enableTo.run(); if (id != rb1.getId()) stopPttLocal(); refreshPttLabel(); });
+        rg.setOnCheckedChangeListener((g, id) -> { sp.edit().putInt("pttmode", id == rb2.getId() ? 2 : id == rb1.getId() ? 1 : 0).apply(); enableTo.run(); if (id != rb1.getId()) stopPttLocal(); if (id == rb2.getId()) net.ptt(false); refreshPttLabel(); applyLockUi(); });
         toSp.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(android.widget.AdapterView<?> p, View v, int pos, long id) { sp.edit().putInt("ptttimeout", secs[pos]).apply(); }
             @Override public void onNothingSelected(android.widget.AdapterView<?> p) { }
@@ -511,7 +513,7 @@ public class MainActivity extends Activity implements Net.Listener {
             connected = c;
             state.setText(c ? "● connecté" : s);
             state.setTextColor(c ? Color.rgb(70, 224, 112) : Color.rgb(255, 180, 60));
-            if (!c) { view.setStatus(s); keyed = false; pttOn = false; pttHandler.removeCallbacks(pttTick); refreshPttLabel(); }
+            if (!c) { view.setStatus(s); keyed = false; pttOn = false; pttHandler.removeCallbacks(pttTick); refreshPttLabel(); } else view.setOnline();
         });
     }
 
@@ -519,6 +521,7 @@ public class MainActivity extends Activity implements Net.Listener {
 
     @Override public void onInfo(Map<String, String> m) {
         runOnUiThread(() -> {
+            view.touch5 = "1".equals(m.get("touch5"));
             curKey = m.containsKey("key") ? m.get("key") : "";
             String name = m.containsKey("name") ? m.get("name") : "";
             radioName = name; refreshRadioBtn();
@@ -718,7 +721,7 @@ public class MainActivity extends Activity implements Net.Listener {
         refreshPttLabel();
     }
 
-    String pttIdleLabel() { return sp.getInt("pttmode", 0) == 1 ? "PTT\n1 clic" : "PTT\nmaintenir"; }
+    String pttIdleLabel() { int m = sp.getInt("pttmode", 0); return m == 2 ? "PTT\ndésactivé" : m == 1 ? "PTT\n1 clic" : "PTT\nmaintenir"; }
 
     void refreshPttLabel() {
         if (btnPtt == null) return;

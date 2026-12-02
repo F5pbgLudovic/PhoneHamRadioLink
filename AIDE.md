@@ -1,4 +1,4 @@
-# PhoneHamRadioLink 1.04 — aide (français) — @F5PBG 2026
+# PhoneHamRadioLink 1.05 — aide (français) — @F5PBG 2026
 
 Télécommande **Android** de [HamRadioLink](https://github.com/F5pbgLudovic/HamRadioLink) (1.34 ou plus, à télécharger sur https://github.com/F5pbgLudovic/HamRadioLink/releases/latest) par Wi-Fi : face avant du poste en paysage, son de réception, émission. Essais en réel : FT-2000 (réception), FTdx10 (réception et émission).
 
@@ -30,13 +30,21 @@ Une mise à jour ne fonctionne que si l'APK est signé avec la même clé que l'
 ## Réglages PTT et écran (onglet « PTT / écran »)
 - **PTT** : *Maintenir pour émettre* (relâcher = réception, comme avant) ou *Un clic pour émettre, un clic pour recevoir* avec un **délai de sécurité réglable de 30 s à 30 min** (retour automatique en réception ; compte à rebours affiché sur le bouton). L'émission est aussi coupée si la liaison tombe, si l'appli quitte l'écran ou si le verrou est mis (sauf option ci-dessous). HamRadioLink a son propre délai de sécurité (clic droit sur PTT) : le plus court coupe l'émission.
 - **Zoom** : deux doigts qui s'écartent (jusqu'à ×5), puis **un doigt déplace la vue** ; deux doigts qui glissent ensemble sans changer d'écart = molette ; en rapprochant les doigts jusqu'à ×1 la vue se recale. Vue agrandie, un glissé déplace l'image (le glisser de potentiomètre n'est plus possible : utiliser la molette à deux doigts ou revenir à ×1) ; un appui bref reste un clic. L'image est reçue en 1500 px de large : très agrandie, elle devient floue.
-- **Appui long = clic droit de HamRadioLink** : **désactivé par défaut** (un appui long ne verrouille plus un organe) ; l'interrupteur le réactive (verrou d'un organe, menus).
+- **PTT désactivé** (1.05) : 3e choix de l'onglet « PTT / écran » : écoute seule, le bouton PTT est grisé, affiche « PTT désactivé » et ne fait rien.
+- **Appui long = clic droit de HamRadioLink** : **activé par défaut depuis la 1.05** (0,55 s : verrou d'un organe, menus). Sur une **flèche d'accord** (coins du bas d'une molette) l'appui long reste un **appui continu** (défilement de la fréquence) : demande HamRadioLink 1.47 ou plus (avec une version plus ancienne l'appli le détecte et l'appui long envoie un simple clic droit). Interrupteur coupé = ni verrou ni zone : doigt maintenu 0,4 s = appui continu partout (1.04).
 - **Le verrou laisse le PTT actif** : interrupteur ; le verrouillage se fait toujours par appui long sur la touche du poste, mais le bouton PTT reste utilisable (les autres commandes sont ignorées).
 - **Fréquence au clavier** : un **appui bref sur l'afficheur de fréquence** ouvre le clavier numérique. **Fonction de l'application seule : aucune version particulière de HamRadioLink n'est nécessaire.** Saisie en MHz avec le point (14.074), ou kHz (14074), ou Hz (14074000) ; le résultat en Hz s'affiche avant « Valider ». L'application règle le poste chiffre par chiffre avec la molette de l'afficheur : le poste passe brièvement par 30 kHz puis arrive à la fréquence demandée. **Valable pour les dispositions d'origine du FT-2000 et du FTdx10** (un afficheur déplacé dans HamRadioLink ne serait pas retrouvé). L'appui bref ne sélectionne donc plus un chiffre (la molette à deux doigts reste possible) ; refusé pendant l'émission.
 
 ## Accès par Internet (TLS)
 Depuis la 1.01 : HamRadioLink **1.36 ou plus** > Serveur > Télécommande Android > **Accès par Internet chiffré (TLS)** (port 7822), identifiant facultatif, option « TLS seulement ». Sur la box, **rediriger ce port TCP** vers le PC du poste (jamais le port en clair) ; adresse changeante : nom d'hôte dynamique. Dans l'appli : adresse publique ou nom, **port TLS**, identifiant, mot de passe, **Liaison chiffrée (TLS)**.
 À la **première connexion chiffrée**, l'appli affiche l'**empreinte SHA-256** du certificat : la comparer à celle de HamRadioLink (Serveur > Télécommande Android), puis « Faire confiance ». Si elle change ensuite, la connexion est refusée (Réglages > « Oublier le certificat mémorisé » si c'est normal). Après un refus (mot de passe, certificat) l'appli **n'insiste pas** : le serveur bloque 10 minutes une adresse après 5 mots de passe faux.
+
+
+## Depuis la 4G avec un nom No-IP (HamRadioLink 1.47 ou plus)
+1. Créer un compte gratuit sur noip.com et un **nom d'hôte** (ex. monposte.ddns.net).
+2. HamRadioLink > Serveur : cocher **Nom No-IP**, saisir nom d'hôte, compte (ou identifiants DDNS) et mot de passe, **Mettre à jour maintenant** pour essayer. HamRadioLink contrôle ensuite l'adresse publique toutes les 5 minutes et ne met à jour No-IP qu'en cas de changement.
+3. Sur la box : rediriger le port **TLS 7822** vers le PC du poste (jamais le port en clair), cocher « TLS seulement ».
+4. Dans l'application (4G ou Wi-Fi de quelqu'un d'autre) : adresse = le nom No-IP, port 7822, identifiant, mot de passe, case **TLS** ; vérifier l'empreinte à la première connexion.
 
 ## Sécurités
 PTT relâché si le téléphone ne renouvelle plus l'appui (1,2 s), si la liaison tombe, si l'appli quitte l'écran ou si le serveur s'arrête ; le mot de passe ne circule pas (défi HMAC-SHA256) ; refusés à distance : éteindre le poste, MENU, Mesure ROS. La liaison est chiffrée si l'option TLS est activée ; en clair, réseau local seulement.

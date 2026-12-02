@@ -14,7 +14,7 @@ import android.view.ViewConfiguration;
 
 /**
  * Affiche la face avant envoyée par le PC et transforme les touchers en ordres :
- *  - un doigt : clic (bref), glisser (potentiomètres, curseurs) ; appui long = clic droit seulement si l'option est activée ;
+ *  - un doigt : clic (bref), glisser (potentiomètres, curseurs) ; appui long = clic droit de HamRadioLink (sur une flèche d'accord : appui continu), si l'option est activée ;
  *  - deux doigts qui s'écartent ou se rapprochent : zoom (jusqu'à x5) ; ensuite un doigt déplace la vue (le glisser de
  *    potentiomètre n'est plus possible tant que la vue est agrandie : utiliser la molette à deux doigts, ou revenir à x1) ;
  *  - deux doigts qui glissent ensemble verticalement sans changer d'écart : molette.
@@ -50,7 +50,7 @@ class RemoteView extends View {
     final Runnable holdPress = new Runnable() { @Override public void run() { if (down && !sentDown && !multi && !panning && zoom <= 1.02f) { send(0, x0, y0, 0); sentDown = true; } } };
     final Runnable longPress = new Runnable() {
         @Override public void run() {
-            if (longRight && down && !sentDown && !multi && !panning) { longDone = true; send(3, x0, y0, 0); performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); }
+            if (longRight && down && !sentDown && !multi && !panning) { if (touch5) { send(5, x0, y0, 0); sentDown = true; } else { longDone = true; send(3, x0, y0, 0); } performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); }   // 5 = appui long : HamRadioLink 1.47+ décide (flèche d'accord = appui continu, ailleurs = clic droit)
         }
     };
 
@@ -67,8 +67,12 @@ class RemoteView extends View {
         badge.setTextAlign(Paint.Align.RIGHT);
     }
 
-    void setFrame(Bitmap b) { frame = b; postInvalidateOnAnimation(); }
-    void setStatus(String s) { status = s; postInvalidateOnAnimation(); }
+    volatile boolean touch5;      // le serveur (HamRadioLink 1.47+) comprend l'ordre 5 ; sinon l'appui long envoie un clic droit simple
+    volatile boolean offline;     // liaison non établie : message bien visible sur l'image
+    final Paint warnBg = new Paint(Paint.ANTI_ALIAS_FLAG), warnTx = new Paint(Paint.ANTI_ALIAS_FLAG);
+    void setFrame(Bitmap b) { frame = b; offline = false; postInvalidateOnAnimation(); }
+    void setStatus(String s) { status = s; offline = true; postInvalidateOnAnimation(); }
+    void setOnline() { offline = false; postInvalidateOnAnimation(); }
 
     /** Pour les essais : fixe le zoom et le centre. */
     void setZoom(float z, float cx, float cy) { zoom = Math.max(1f, Math.min(MAX_ZOOM, z)); zcx = cx; zcy = cy; postInvalidateOnAnimation(); }
@@ -107,20 +111,28 @@ class RemoteView extends View {
     }
 
     @Override protected void onDraw(Canvas c) {
-        if (frame == null) {
-            c.drawText(status, getWidth() / 2f, getHeight() / 2f, text);
-            return;
-        }
-        computeDst();
-        c.drawBitmap(frame, null, dst, paint);
+        if (frame != null) { computeDst(); c.drawBitmap(frame, null, dst, paint); }
+        if (offline || frame == null) { drawWarning(c); return; }
         if (zoom > 1.02f) c.drawText(String.format("×%.1f", zoom), getWidth() - 8 * density, 20 * density, badge);
+    }
+
+    /** Bandeau rouge central : la liaison avec HamRadioLink n'est pas établie. */
+    private void drawWarning(Canvas c) {
+        if (frame != null) { warnBg.setColor(Color.argb(170, 0, 0, 0)); c.drawRect(0, 0, getWidth(), getHeight(), warnBg); }
+        float bh = 110 * density, cy = getHeight() / 2f;
+        warnBg.setColor(Color.rgb(176, 32, 32)); c.drawRect(0, cy - bh / 2, getWidth(), cy + bh / 2, warnBg);
+        warnTx.setColor(Color.WHITE); warnTx.setTextAlign(Paint.Align.CENTER); warnTx.setFakeBoldText(true);
+        warnTx.setTextSize(30 * density); c.drawText("PAS DE CONNEXION", getWidth() / 2f, cy - 6 * density, warnTx);
+        warnTx.setFakeBoldText(false); warnTx.setTextSize(15 * density);
+        String st = status == null ? "" : status; if (st.length() > 90) st = st.substring(0, 90) + "…";
+        c.drawText(st, getWidth() / 2f, cy + 30 * density, warnTx);
     }
 
     private void send(int act, float x, float y, int delta) {
         if (sender == null || frame == null || dst.width() < 1) return;
         computeDst();
         float nx = (x - dst.left) / dst.width(), ny = (y - dst.top) / dst.height();
-        if (act == 0 || act == 3 || act == 4) { if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return; }
+        if (act == 0 || act == 3 || act == 4 || act == 5) { if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return; }
         nx = Math.max(0f, Math.min(1f, nx)); ny = Math.max(0f, Math.min(1f, ny));
         sender.touch(act, nx, ny, delta);
     }

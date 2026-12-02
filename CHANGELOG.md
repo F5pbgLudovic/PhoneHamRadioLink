@@ -1,5 +1,13 @@
 # Historique des versions
 
+## 1.05 — 2026-12-02
+
+- **Appui long = clic droit de HamRadioLink, activé par défaut** (nouvelle clé de réglage « longpress », défaut oui). Le téléphone envoie l'ordre tactile 5 (appui long) et HamRadioLink décide : flèche d'accord d'une molette = appui continu (défilement de la fréquence), ailleurs = clic droit. HamRadioLink 1.47+ annonce `touch5=1` dans le message d'infos ; avec un serveur plus ancien l'appli envoie un simple clic droit.
+- **PTT désactivé** : nouveau choix dans Réglages > PTT / écran (écoute seule) : bouton grisé « PTT désactivé », émission en cours coupée.
+- **Liaison non établie : bandeau rouge « PAS DE CONNEXION »** au centre de l'écran (image précédente assombrie) avec la cause ; il disparaît dès que la liaison revient.
+- Accès 4G : HamRadioLink 1.47 sait tenir à jour un nom No-IP (Serveur > Nom No-IP) ; dans l'appli : adresse = ce nom, port TLS, case TLS (voir l'aide).
+- versionCode 12.
+
 ## 1.04 — 2026-11-30
 
 - **Doigt maintenu 0,4 s sans bouger = appui continu** (RemoteView.holdPress, désactivé si « appui long = clic droit » est actif) : permet le défilement de la fréquence avec les flèches d'accord de HamRadioLink 1.38. versionCode 11.
