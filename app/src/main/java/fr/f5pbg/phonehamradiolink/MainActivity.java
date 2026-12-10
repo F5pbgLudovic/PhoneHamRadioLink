@@ -47,7 +47,7 @@ public class MainActivity extends Activity implements Net.Listener {
         if (getIntent() != null && getIntent().hasExtra("pttmode")) sp.edit().putInt("pttmode", getIntent().getIntExtra("pttmode", 0)).putInt("ptttimeout", getIntent().getIntExtra("ptttimeout", 300)).apply();
         if (getIntent() != null && getIntent().hasExtra("updurl")) sp.edit().putString("updurl", getIntent().getStringExtra("updurl")).apply();
         if (getIntent() != null && getIntent().hasExtra("host")) {
-            sp.edit().putString("host", getIntent().getStringExtra("host")).putInt("port", getIntent().getIntExtra("port", 7820))
+            sp.edit().remove("netmode").putString("host", getIntent().getStringExtra("host")).putInt("port", getIntent().getIntExtra("port", 7820))
                     .putString("pw", getIntent().getStringExtra("pw") == null ? "" : getIntent().getStringExtra("pw")).apply();
         }
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -264,7 +264,26 @@ public class MainActivity extends Activity implements Net.Listener {
         final android.widget.Switch tlsSw = new android.widget.Switch(this); tlsSw.setText("Liaison chiffrée (TLS) — Internet"); tlsSw.setChecked(sp.getBoolean("tls", false));
         final Button forget = new Button(this); forget.setText("Oublier le certificat mémorisé"); forget.setAllCaps(false);
         forget.setOnClickListener(v -> { sp.edit().remove("fp." + host.getText().toString().trim() + ":" + port.getText().toString().trim()).apply(); Toast.makeText(this, "Le certificat sera redemandé à la prochaine connexion chiffrée", Toast.LENGTH_LONG).show(); });
-        cnx.addView(host); cnx.addView(port); cnx.addView(user); cnx.addView(pw); cnx.addView(tlsSw); cnx.addView(forget);
+        // bouton réseau : LAN (local) ou WAN (Internet) ; adresse, port et TLS de chaque réseau restent en mémoire
+        if (!sp.contains("netmode")) {
+            String m0 = sp.getBoolean("tls", false) ? "wan" : "lan";
+            sp.edit().putString("netmode", m0).putString(m0 + ".host", sp.getString("host", "")).putInt(m0 + ".port", sp.getInt("port", m0.equals("wan") ? 7822 : 7820)).putBoolean(m0 + ".tls", m0.equals("wan")).apply();
+        }
+        final String[] netMode = { sp.getString("netmode", "lan") };
+        final Button netBtn = new Button(this); netBtn.setAllCaps(false);
+        final Runnable loadNet = () -> {
+            boolean w = netMode[0].equals("wan");
+            host.setText(sp.getString(netMode[0] + ".host", "")); port.setText(String.valueOf(sp.getInt(netMode[0] + ".port", w ? 7822 : 7820))); tlsSw.setChecked(sp.getBoolean(netMode[0] + ".tls", w));
+            netBtn.setText(w ? "Réseau WAN (internet)" : "Réseau LAN (local)"); netBtn.setBackgroundColor(w ? 0xFFFFDCAA : 0xFFBEE6BE);
+        };
+        final Runnable storeNet = () -> {
+            int p0 = netMode[0].equals("wan") ? 7822 : 7820;
+            try { p0 = Integer.parseInt(port.getText().toString().trim()); } catch (Exception e) { }
+            sp.edit().putString(netMode[0] + ".host", host.getText().toString().trim()).putInt(netMode[0] + ".port", p0).putBoolean(netMode[0] + ".tls", tlsSw.isChecked()).apply();
+        };
+        netBtn.setOnClickListener(v -> { storeNet.run(); netMode[0] = netMode[0].equals("wan") ? "lan" : "wan"; loadNet.run(); });
+        loadNet.run();
+        cnx.addView(netBtn); cnx.addView(host); cnx.addView(port); cnx.addView(user); cnx.addView(pw); cnx.addView(tlsSw); cnx.addView(forget);
         TextView n = new TextView(this);
         n.setText("Dans HamRadioLink (1.36 ou plus pour Internet) : bouton Serveur > Télécommande Android (même port, identifiant et mot de passe). Par Internet : cochez TLS et utilisez le port TLS (7822).\n\nPhoneHamRadioLink " + versionName() + " @F5PBG 2026");
         n.setTextSize(12);
@@ -417,6 +436,7 @@ public class MainActivity extends Activity implements Net.Listener {
                 .setPositiveButton("Enregistrer", (dlg, w) -> {
                     int p = 7820;
                     try { p = Integer.parseInt(port.getText().toString().trim()); } catch (Exception e) { }
+                    storeNet.run(); sp.edit().putString("netmode", netMode[0]).apply();
                     sp.edit().putString("host", host.getText().toString().trim()).putInt("port", p).putString("user", user.getText().toString().trim()).putString("pw", pw.getText().toString()).putBoolean("tls", tlsSw.isChecked()).apply();
                     net.start(host.getText().toString().trim(), p, user.getText().toString().trim(), pw.getText().toString(), tlsSw.isChecked()); net.setVideo(true);
                 })

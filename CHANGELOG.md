@@ -1,5 +1,10 @@
 # Historique des versions
 
+## 1.06 — 2026-12-10
+
+- **Bouton Réseau WAN (internet) / Réseau LAN (local)** en haut de l'onglet Connexion : un clic bascule entre les deux réseaux ; l'adresse, le port et la case TLS de chacun restent en mémoire. Au premier lancement, les anciens réglages sont rangés dans WAN s'ils étaient en TLS, sinon dans LAN.
+- versionCode 13.
+
 ## 1.05 — 2026-12-02
 
 - **Appui long = clic droit de HamRadioLink, activé par défaut** (nouvelle clé de réglage « longpress », défaut oui). Le téléphone envoie l'ordre tactile 5 (appui long) et HamRadioLink décide : flèche d'accord d'une molette = appui continu (défilement de la fréquence), ailleurs = clic droit. HamRadioLink 1.47+ annonce `touch5=1` dans le message d'infos ; avec un serveur plus ancien l'appli envoie un simple clic droit.

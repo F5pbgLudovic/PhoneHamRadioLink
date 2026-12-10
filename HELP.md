@@ -7,6 +7,7 @@
 ## Getting started
 1. **PC**: HamRadioLink > **Server** button > **Android remote** box (French UI: « Télécommande Android »); set the port (7820 by default) and a password (6 characters minimum); OK. The phone shows the radio currently displayed in HamRadioLink (window open, not minimised). Windows may ask to allow HamRadioLink through the firewall.
 2. **Phone**: install `PhoneHamRadioLink-X.XX.apk` (allow unknown sources), open the app, **Réglages** (settings): PC IP address (e.g. 192.168.0.1) or Internet name, port, **user name** (optional), password, **Liaison chiffrée (TLS)** switch for the Internet. Same Wi-Fi network as the PC.
+   **LAN (local) / WAN (Internet) network** button: one click switches address, port and TLS, remembered for each network.
 3. **Receive audio**: in HamRadioLink, right-click the volume (AF) knob > choose the radio's sound card. **Transmit**: right-click PTT > transmit sound card of that radio.
 
 ## Use
