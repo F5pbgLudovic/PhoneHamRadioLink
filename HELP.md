@@ -9,6 +9,7 @@
 2. **Phone**: install `PhoneHamRadioLink-X.XX.apk` (allow unknown sources), open the app, **Réglages** (settings): PC IP address (e.g. 192.168.0.1) or Internet name, port, **user name** (optional), password, **Liaison chiffrée (TLS)** switch for the Internet. Same Wi-Fi network as the PC.
    Option : **Test connection** button: checks address, port, TLS, HamRadioLink answer and password, and tells the likely cause on failure (port closed on the router, wrong port, TLS box, password).
    Option : **Search HamRadioLink** button: finds the server automatically (ports 7800-7899 of the typed address, 7820-7829 on the local network) and fills in address, port and TLS.
+   Option : If the link is lost on the LAN network, the app searches the local network for HamRadioLink by itself (UDP broadcast, or ports 7820-7829) and updates the settings if exactly one is found.
    **LAN (local) / WAN (Internet) network** button: one click switches address, port and TLS, remembered for each network.
 3. **Receive audio**: in HamRadioLink, right-click the volume (AF) knob > choose the radio's sound card. **Transmit**: right-click PTT > transmit sound card of that radio.
 

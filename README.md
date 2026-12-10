@@ -1,4 +1,4 @@
-# PhoneHamRadioLink — par F5PBG, 2026
+README EN: puce non trouvée # PhoneHamRadioLink — par F5PBG, 2026
 
 *[English version below](#english)*
 
@@ -13,6 +13,7 @@
 - **Verrou** : appui long sur la touche du poste ; tout est ignoré (image, PTT, son, réglages, arrêt, touche Retour) jusqu'au déverrouillage par un nouvel appui long. **Sigle rond** = couper l'application (avec confirmation).
 - **PTT** au choix : maintenu, ou **un clic pour émettre / un clic pour recevoir** avec délai de sécurité de 30 s à 30 min ; **zoom à deux doigts** (×5) puis déplacement à un doigt ; **fréquence au clavier** par un appui bref sur l'afficheur (FT-2000 et FTdx10, application seule) ; option « le verrou laisse le PTT actif ». Choix **PTT désactivé** (écoute seule). **Bandeau rouge « PAS DE CONNEXION »** quand la liaison est coupée. Accès **4G** : nom No-IP tenu à jour par HamRadioLink 1.47+ (voir AIDE.md).
 - **Mise à jour intégrée** : Réglages > onglet **Mise à jour** (automatique ou manuelle) depuis les *releases* de ce dépôt.
+- **Réseau LAN / WAN** (un bouton, adresse, port et TLS mémorisés pour chacun), **Tester la connexion**, **Rechercher HamRadioLink**, recherche automatique en cas de perte de liaison (LAN)
 - **Sécurité** : défi-réponse HMAC-SHA256 (le mot de passe ne circule pas) ; refusés à distance : éteindre le poste, MENU, Mesure ROS. Liaison **chiffrée TLS 1.2** pour Internet (empreinte du certificat vérifiée, identifiant + mot de passe) ; en clair, réseau local seulement.
 
 ![Application verrouillée](docs/verrouille.png)

@@ -215,13 +215,13 @@ public class MainActivity extends Activity implements Net.Listener {
         net.setAudio(sound);
         net.startIfNeeded(host, sp.getInt("port", 7820), sp.getString("user", ""), sp.getString("pw", ""), sp.getBoolean("tls", false));
         net.setVideo(true);
-        autoUpdate();
+        autoUpdate(); finderH.removeCallbacks(finder); finderH.postDelayed(finder, 3000);
         onState(LinkService.lastState.isEmpty() ? "Connexion…" : LinkService.lastState, LinkService.lastConnected);
         if (LinkService.lastInfo != null) onInfo(LinkService.lastInfo);
     }
 
     @Override protected void onPause() {
-        super.onPause();
+        super.onPause(); finderH.removeCallbacks(finder);
         LinkService.target = null;
         stopPttLocal();
         net.ptt(false);                       // jamais d'émission avec l'écran éteint ou l'appli cachée
@@ -553,6 +553,37 @@ public class MainActivity extends Activity implements Net.Listener {
         for (int i = 0; i < names.length; i++) { names[i] = radios.get(i)[1]; if (radios.get(i)[0].equals(curKey)) cur = i; }
         new AlertDialog.Builder(this).setTitle("Poste").setSingleChoiceItems(names, cur, (dlg, i) -> { net.selectRadio(radios.get(i)[0]); dlg.dismiss(); immersive(); }).show();
     }
+
+    // ---------------------------------------------------------------- recherche automatique sur le réseau local quand la liaison est perdue
+    // plus de 15 s sans liaison (réseau « LAN », mot de passe non refusé) : ports 7820 à 7829 du réseau local, au plus toutes les 2 minutes ; un seul serveur trouvé = réglages mis à jour
+    long offlineSince = 0, lastFind = 0; volatile boolean finding;
+    final android.os.Handler finderH = new android.os.Handler(android.os.Looper.getMainLooper());
+    final Runnable finder = new Runnable() { @Override public void run() { try { tickFind(); } catch (Exception e) { } finderH.postDelayed(this, 3000); } };
+
+    void tickFind() {
+        if (connected) { offlineSince = 0; return; }
+        String h0 = sp.getString("host", "");
+        if (finding || h0.isEmpty() || !net.run || net.fatal) return;
+        if (!sp.getString("netmode", sp.getBoolean("tls", false) ? "wan" : "lan").equals("lan")) return;
+        long now = System.currentTimeMillis();
+        if (offlineSince == 0) { offlineSince = now; return; }
+        if (now - offlineSince < 15000 || now - lastFind < 120000) return;
+        finding = true; lastFind = now; final String cur = h0 + ":" + sp.getInt("port", 7820);
+        new Thread(() -> {
+            final List<Object[]> hits = Diag.lan(sp.getBoolean("tls", false));
+            runOnUiThread(() -> {
+                finding = false; if (connected) return;
+                for (Object[] x : hits) if ((x[0] + ":" + x[1]).equals(cur)) return;      // le serveur actuel répond : le problème est ailleurs (mot de passe, TLS…)
+                if (hits.size() == 1) {
+                    String hh = (String) hits.get(0)[0]; int pp = (Integer) hits.get(0)[1]; boolean tl = (Boolean) hits.get(0)[2];
+                    sp.edit().putString("host", hh).putInt("port", pp).putBoolean("tls", tl).putString("netmode", "lan").putString("lan.host", hh).putInt("lan.port", pp).putBoolean("lan.tls", tl).apply();
+                    net.start(hh, pp, sp.getString("user", ""), sp.getString("pw", ""), tl); net.setVideo(true);
+                    state.setText("HamRadioLink trouvé : " + hh + ":" + pp); state.setTextColor(Color.rgb(70, 224, 112));
+                } else if (hits.size() > 1) { state.setText("Plusieurs HamRadioLink trouvés : Réglages > Rechercher"); state.setTextColor(Color.rgb(255, 180, 60)); }
+            });
+        }).start();
+    }
+
 
     // ---------------------------------------------------------------- Net.Listener (appelé depuis les fils réseau)
     @Override public void onState(String s, boolean c) {

@@ -139,6 +139,67 @@ class Diag {
         ex.shutdown(); ex.awaitTermination(10, java.util.concurrent.TimeUnit.MINUTES);
     }
 
+    /** Recherche silencieuse : ports 7820 à 7829 de chaque PC des réseaux privés (/24) du téléphone. Résultats : {hôte, port, TLS}. */
+    static List<Object[]> lan(boolean wantTls) {
+        List<Object[]> u = udp(wantTls); if (!u.isEmpty()) return u;
+        return collapse(tcpLan(), wantTls);
+    }
+
+    /** Un seul résultat par PC (nom, sinon adresse) : le port du mode demandé (TLS ou clair) s'il existe, sinon l'autre. Éléments : {hôte, port, TLS, nom}. */
+    static List<Object[]> collapse(List<Object[]> hits, boolean wantTls) {
+        List<Object[]> res = new ArrayList<>();
+        for (Object[] h : hits) {
+            String key = h.length > 3 && !((String) h[3]).isEmpty() ? (String) h[3] : (String) h[0]; Object[] same = null;
+            for (Object[] r : res) { String k2 = r.length > 3 && !((String) r[3]).isEmpty() ? (String) r[3] : (String) r[0]; if (k2.equals(key)) { same = r; break; } }
+            if (same == null) res.add(h); else if ((Boolean) same[2] != wantTls && (Boolean) h[2] == wantTls) { res.remove(same); res.add(h); }
+        }
+        return res;
+    }
+
+    /** Découverte par diffusion UDP (HamRadioLink 1.97 ou plus) : « HRL? » vers le port 7823 ; réponse « HRL1 TAB portClair TAB portTLS TAB nomPC » (0 = désactivé). */
+    static List<Object[]> udp(boolean wantTls) {
+        List<Object[]> hits = new ArrayList<>();
+        try (java.net.DatagramSocket ds = new java.net.DatagramSocket()) {
+            ds.setBroadcast(true); byte[] q = "HRL?".getBytes("US-ASCII");
+            List<InetAddress> targets = new ArrayList<>(); targets.add(InetAddress.getByName("255.255.255.255"));
+            for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                if (!ni.isUp() || ni.isLoopback()) continue;
+                for (java.net.InterfaceAddress ia : ni.getInterfaceAddresses()) if (ia.getBroadcast() != null) targets.add(ia.getBroadcast());
+            }
+            for (InetAddress t : targets) { try { ds.send(new java.net.DatagramPacket(q, q.length, t, 7823)); } catch (Exception e) { } }
+            long end = System.currentTimeMillis() + 1200; byte[] buf = new byte[512];
+            while (System.currentTimeMillis() < end) {
+                ds.setSoTimeout((int) Math.max(1, end - System.currentTimeMillis()));
+                java.net.DatagramPacket p = new java.net.DatagramPacket(buf, buf.length);
+                try { ds.receive(p); } catch (Exception e) { break; }
+                String[] f = new String(p.getData(), 0, p.getLength(), "UTF-8").split("\t");
+                if (f.length < 3 || !f[0].equals("HRL1")) continue;
+                int pc, pt; try { pc = Integer.parseInt(f[1].trim()); pt = Integer.parseInt(f[2].trim()); } catch (Exception e) { continue; }
+                String host = p.getAddress().getHostAddress(), nm = f.length > 3 ? f[3].trim() : "";
+                if (pc > 0) hits.add(new Object[]{host, pc, false, nm});
+                if (pt > 0) hits.add(new Object[]{host, pt, true, nm});
+            }
+        } catch (Exception e) { }
+        return collapse(hits, wantTls);
+    }
+
+    static List<Object[]> tcpLan() {
+        final List<Object[]> res = Collections.synchronizedList(new ArrayList<Object[]>());
+        try {
+            List<InetAddress> l = new ArrayList<>(); List<String> n = new ArrayList<>(), nets = new ArrayList<>();
+            for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                if (!ni.isUp() || ni.isLoopback()) continue;
+                for (InetAddress a : Collections.list(ni.getInetAddresses())) {
+                    if (!(a instanceof Inet4Address) || !a.isSiteLocalAddress()) continue;
+                    byte[] b = a.getAddress(); String net = (b[0] & 255) + "." + (b[1] & 255) + "." + (b[2] & 255); if (nets.contains(net)) continue; nets.add(net);
+                    for (int i = 1; i < 255; i++) { InetAddress x = InetAddress.getByAddress(new byte[]{b[0], b[1], b[2], (byte) i}); l.add(x); n.add(x.getHostAddress()); }
+                }
+            }
+            if (!l.isEmpty()) scanRange(l, n, 7820, 7829, 500, 200, new java.util.concurrent.atomic.AtomicBoolean(false), (h, p, t) -> res.add(new Object[]{h, p, t}));
+        } catch (Exception e) { }
+        return res;
+    }
+
     /** Ports 7800 à 7899 de l'adresse saisie, puis ports 7820 à 7829 de chaque PC des réseaux locaux du téléphone. Bloquant. */
     static void scan(String host, Consumer<String> status, java.util.concurrent.atomic.AtomicBoolean stop, HitCb cb) {
         try {

@@ -9,6 +9,7 @@ Télécommande **Android** de [HamRadioLink](https://github.com/F5pbgLudovic/Ham
 2. **Téléphone** : installer `PhoneHamRadioLink-X.XX.apk` (autoriser les sources inconnues), ouvrir l'appli, **Réglages** : adresse IP du PC (ex. 192.168.0.1) ou nom Internet, port, **identifiant** (facultatif), mot de passe, interrupteur **Liaison chiffrée (TLS)** pour Internet. Même réseau Wi-Fi que le PC.
    Option : Bouton **Tester la connexion** : vérifie l'adresse, le port, le TLS, la réponse de HamRadioLink et le mot de passe, et indique la cause en cas d'échec (port fermé sur la box, mauvais port, case TLS, mot de passe).
    Option : Bouton **Rechercher HamRadioLink** : trouve automatiquement le serveur (ports 7800-7899 de l'adresse saisie, 7820-7829 sur le réseau local) et reporte adresse, port et TLS.
+   Option : Si la liaison est perdue en réseau LAN, l'appli cherche seule HamRadioLink sur le réseau local (diffusion UDP, ou ports 7820-7829) et met les réglages à jour s'il n'y en a qu'un.
    Bouton **Réseau LAN (local) / WAN (internet)** : un clic change d'adresse, de port et de TLS, mémorisés pour chaque réseau.
 3. **Son de réception** : dans HamRadioLink, clic droit sur le bouton de volume (AF) > choisir la carte son du poste. **Émission** : clic droit sur PTT > carte son d'émission de ce poste.
 
