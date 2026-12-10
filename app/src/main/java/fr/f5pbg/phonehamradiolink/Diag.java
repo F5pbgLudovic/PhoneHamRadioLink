@@ -100,4 +100,69 @@ class Diag {
             } finally { try { s.close(); } catch (Exception e) { } }
         } catch (Exception e) { out.accept("✘  " + e.getMessage()); }
     }
+
+    // ---------------------------------------------------------------- recherche automatique de HamRadioLink
+    interface HitCb { void hit(String host, int port, boolean tls); }
+
+    /** 0 = pas HamRadioLink, 1 = en clair, 2 = TLS (le serveur envoie le défi « C »). */
+    static int probe(InetAddress ip, String name, int port, int cms) {
+        for (int mode = 1; mode <= 2; mode++) {
+            Socket s = new Socket();
+            try {
+                s.connect(new InetSocketAddress(ip, port), cms); s.setSoTimeout(mode == 1 ? 1200 : 3000);
+                InputStream in = s.getInputStream();
+                if (mode == 2) {
+                    TrustManager tm = new X509TrustManager() {
+                        public void checkClientTrusted(X509Certificate[] c, String a) { }
+                        public void checkServerTrusted(X509Certificate[] c, String a) { }
+                        public X509Certificate[] getAcceptedIssuers() { return new X509Certificate[0]; }
+                    };
+                    SSLContext ctx = SSLContext.getInstance("TLS"); ctx.init(null, new TrustManager[]{tm}, null);
+                    SSLSocket ss = (SSLSocket) ctx.getSocketFactory().createSocket(s, name, port, true); ss.setSoTimeout(3000); ss.startHandshake(); in = ss.getInputStream();
+                }
+                byte[] hd = new byte[5]; new DataInputStream(in).readFully(hd);
+                int n = ((hd[1] & 255) << 24) | ((hd[2] & 255) << 16) | ((hd[3] & 255) << 8) | (hd[4] & 255);
+                if (hd[0] == 'C' && n >= 8 && n <= 4096) return mode;
+            } catch (Exception e) {
+                if (!s.isConnected()) return 0;
+            } finally { try { s.close(); } catch (Exception e) { } }
+        }
+        return 0;
+    }
+
+    static void scanRange(List<InetAddress> ips, List<String> names, int p1, int p2, int cms, int nth, java.util.concurrent.atomic.AtomicBoolean stop, HitCb cb) throws InterruptedException {
+        java.util.concurrent.ExecutorService ex = java.util.concurrent.Executors.newFixedThreadPool(nth);
+        for (int i = 0; i < ips.size(); i++) for (int p = p1; p <= p2; p++) {
+            final InetAddress ip = ips.get(i); final String nm = names.get(i); final int pp = p;
+            ex.execute(() -> { if (stop.get()) return; int r = probe(ip, nm, pp, cms); if (r > 0) cb.hit(nm, pp, r == 2); });
+        }
+        ex.shutdown(); ex.awaitTermination(10, java.util.concurrent.TimeUnit.MINUTES);
+    }
+
+    /** Ports 7800 à 7899 de l'adresse saisie, puis ports 7820 à 7829 de chaque PC des réseaux locaux du téléphone. Bloquant. */
+    static void scan(String host, Consumer<String> status, java.util.concurrent.atomic.AtomicBoolean stop, HitCb cb) {
+        try {
+            if (!host.isEmpty()) {
+                try {
+                    InetAddress[] all = InetAddress.getAllByName(host); InetAddress ip = all[0]; for (InetAddress a : all) if (a instanceof Inet4Address) { ip = a; break; }
+                    status.accept("Recherche sur " + host + ", ports 7800 à 7899…");
+                    List<InetAddress> l = new ArrayList<>(); l.add(ip); List<String> n = new ArrayList<>(); n.add(host);
+                    scanRange(l, n, 7800, 7899, 1500, 64, stop, cb);
+                } catch (java.net.UnknownHostException e) { }
+            }
+            if (stop.get()) return;
+            List<InetAddress> l = new ArrayList<>(); List<String> n = new ArrayList<>(), nets = new ArrayList<>();
+            try {
+                for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                    if (!ni.isUp() || ni.isLoopback()) continue;
+                    for (InetAddress a : Collections.list(ni.getInetAddresses())) {
+                        if (!(a instanceof Inet4Address) || !a.isSiteLocalAddress()) continue;
+                        byte[] b = a.getAddress(); String net = (b[0] & 255) + "." + (b[1] & 255) + "." + (b[2] & 255); if (nets.contains(net)) continue; nets.add(net);
+                        for (int i = 1; i < 255; i++) { InetAddress x = InetAddress.getByAddress(new byte[]{b[0], b[1], b[2], (byte) i}); l.add(x); n.add(x.getHostAddress()); }
+                    }
+                }
+            } catch (Exception e) { }
+            if (!l.isEmpty()) { status.accept("Recherche sur le réseau local (" + android.text.TextUtils.join(".x, ", nets) + ".x), ports 7820 à 7829…"); scanRange(l, n, 7820, 7829, 500, 200, stop, cb); }
+        } catch (Exception e) { }
+    }
 }

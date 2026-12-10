@@ -294,7 +294,23 @@ public class MainActivity extends Activity implements Net.Listener {
             final String known = sp.getString("fp." + h + ":" + pp, "");
             new Thread(() -> Diag.run(h, pp, tl, us, pwd, known, line -> runOnUiThread(() -> tv.append(line + "\n")))).start();
         });
-        cnx.addView(netBtn); cnx.addView(testBtn); cnx.addView(host); cnx.addView(port); cnx.addView(user); cnx.addView(pw); cnx.addView(tlsSw); cnx.addView(forget);
+        final Button scanBtn = new Button(this); scanBtn.setText("Rechercher HamRadioLink"); scanBtn.setAllCaps(false);
+        scanBtn.setOnClickListener(v -> {
+            final java.util.concurrent.atomic.AtomicBoolean stop = new java.util.concurrent.atomic.AtomicBoolean(false);
+            final TextView stv = new TextView(this); stv.setTextSize(13); stv.setPadding(40, 20, 40, 10); stv.setText("Recherche en cours…");
+            final List<String> labels = new ArrayList<>(); final List<Object[]> hits = new ArrayList<>();
+            final ArrayAdapter<String> ad = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, labels);
+            final android.widget.ListView lv = new android.widget.ListView(this); lv.setAdapter(ad);
+            final LinearLayout box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL); box.addView(stv); box.addView(lv);
+            final AlertDialog dd = new AlertDialog.Builder(this).setTitle("Rechercher HamRadioLink").setView(box).setNegativeButton("Fermer", null).setOnDismissListener(x -> stop.set(true)).show();
+            lv.setOnItemClickListener((p, view, i, id) -> { Object[] h = hits.get(i); host.setText((String) h[0]); port.setText(String.valueOf(h[1])); tlsSw.setChecked((Boolean) h[2]); dd.dismiss(); });
+            final String h0 = host.getText().toString().trim();
+            new Thread(() -> {
+                Diag.scan(h0, s -> runOnUiThread(() -> stv.setText(s)), stop, (hh, pp, tl) -> runOnUiThread(() -> { hits.add(new Object[]{hh, pp, tl}); labels.add(hh + ":" + pp + " — HamRadioLink (" + (tl ? "TLS" : "en clair") + ")"); ad.notifyDataSetChanged(); }));
+                runOnUiThread(() -> stv.setText(hits.isEmpty() ? "Rien trouvé. Vérifiez que HamRadioLink est lancé, que la télécommande est activée (Serveur > Télécommande Android) et l'adresse." : "Recherche terminée : " + hits.size() + " trouvé(s). Touchez une ligne pour l'utiliser."));
+            }).start();
+        });
+        cnx.addView(netBtn); cnx.addView(testBtn); cnx.addView(scanBtn); cnx.addView(host); cnx.addView(port); cnx.addView(user); cnx.addView(pw); cnx.addView(tlsSw); cnx.addView(forget);
         TextView n = new TextView(this);
         n.setText("Dans HamRadioLink (1.36 ou plus pour Internet) : bouton Serveur > Télécommande Android (même port, identifiant et mot de passe). Par Internet : cochez TLS et utilisez le port TLS (7822).\n\nPhoneHamRadioLink " + versionName() + " @F5PBG 2026");
         n.setTextSize(12);
