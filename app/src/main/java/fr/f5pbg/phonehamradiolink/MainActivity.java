@@ -283,7 +283,18 @@ public class MainActivity extends Activity implements Net.Listener {
         };
         netBtn.setOnClickListener(v -> { storeNet.run(); netMode[0] = netMode[0].equals("wan") ? "lan" : "wan"; loadNet.run(); });
         loadNet.run();
-        cnx.addView(netBtn); cnx.addView(host); cnx.addView(port); cnx.addView(user); cnx.addView(pw); cnx.addView(tlsSw); cnx.addView(forget);
+        final Button testBtn = new Button(this); testBtn.setText("Tester la connexion"); testBtn.setAllCaps(false);
+        testBtn.setOnClickListener(v -> {
+            int pt = tlsSw.isChecked() ? 7822 : 7820;
+            try { pt = Integer.parseInt(port.getText().toString().trim()); } catch (Exception e) { }
+            final String h = host.getText().toString().trim(), us = user.getText().toString().trim(), pwd = pw.getText().toString(); final int pp = pt; final boolean tl = tlsSw.isChecked();
+            final TextView tv = new TextView(this); tv.setTextSize(13); tv.setPadding(40, 20, 40, 20); tv.setText("Test en cours…\n");
+            final android.widget.ScrollView sv = new android.widget.ScrollView(this); sv.addView(tv);
+            new AlertDialog.Builder(this).setTitle("Test de connexion — " + h + ":" + pp).setView(sv).setPositiveButton("Fermer", null).show();
+            final String known = sp.getString("fp." + h + ":" + pp, "");
+            new Thread(() -> Diag.run(h, pp, tl, us, pwd, known, line -> runOnUiThread(() -> tv.append(line + "\n")))).start();
+        });
+        cnx.addView(netBtn); cnx.addView(testBtn); cnx.addView(host); cnx.addView(port); cnx.addView(user); cnx.addView(pw); cnx.addView(tlsSw); cnx.addView(forget);
         TextView n = new TextView(this);
         n.setText("Dans HamRadioLink (1.36 ou plus pour Internet) : bouton Serveur > Télécommande Android (même port, identifiant et mot de passe). Par Internet : cochez TLS et utilisez le port TLS (7822).\n\nPhoneHamRadioLink " + versionName() + " @F5PBG 2026");
         n.setTextSize(12);

@@ -7,8 +7,8 @@ android {
         applicationId 'fr.f5pbg.phonehamradiolink'
         minSdk 26
         targetSdk 34
-        versionCode 13
-        versionName '1.06'
+        versionCode 14
+        versionName '1.07'
     }
     signingConfigs {
         release {
