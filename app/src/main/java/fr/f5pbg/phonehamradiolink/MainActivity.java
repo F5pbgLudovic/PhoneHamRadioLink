@@ -89,7 +89,7 @@ public class MainActivity extends Activity implements Net.Listener {
                 c.drawLine(cx, cy - q * 1.15f, cx, cy - q * 0.1f, p);
             }
         };
-        off.setOnClickListener(v -> { if (!locked) new AlertDialog.Builder(this).setTitle("Couper l'application ?")
+        off.setOnClickListener(v -> { new AlertDialog.Builder(this).setTitle("Couper l'application ?")
                 .setPositiveButton("Couper", (dlg, w) -> quit()).setNegativeButton("Annuler", (dlg, w) -> immersive()).setOnCancelListener(dlg -> immersive()).show(); });
         LinearLayout.LayoutParams op = new LinearLayout.LayoutParams((int) (46 * d), (int) (46 * d));
         op.gravity = Gravity.CENTER_HORIZONTAL; op.setMargins(0, (int) (2 * d), 0, (int) (6 * d));
@@ -136,7 +136,7 @@ public class MainActivity extends Activity implements Net.Listener {
         immersive();
     }
 
-    /** Verrou : plus aucun toucher n'agit (image, PTT, son, réglages, arrêt) ; seul un appui long sur la touche du poste le lève. */
+    /** Verrou : plus aucun toucher n'agit (image, PTT, son, réglages ; la touche marche/arrêt reste active) ; seul un appui long sur la touche du poste le lève. */
     void setLocked(boolean l) {
         locked = l;
         sp.edit().putBoolean("locked", l).apply();
@@ -310,7 +310,12 @@ public class MainActivity extends Activity implements Net.Listener {
                 runOnUiThread(() -> stv.setText(hits.isEmpty() ? "Rien trouvé. Vérifiez que HamRadioLink est lancé, que la télécommande est activée (Serveur > Télécommande Android) et l'adresse." : "Recherche terminée : " + hits.size() + " trouvé(s). Touchez une ligne pour l'utiliser."));
             }).start();
         });
-        cnx.addView(netBtn); cnx.addView(testBtn); cnx.addView(scanBtn); cnx.addView(host); cnx.addView(port); cnx.addView(user); cnx.addView(pw); cnx.addView(tlsSw); cnx.addView(forget);
+        final Button adbBtn = new Button(this); adbBtn.setText("Débogage sans fil (options développeur)"); adbBtn.setAllCaps(false);
+        adbBtn.setOnClickListener(v -> {
+            try { startActivity(new android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)); }
+            catch (Exception e) { try { startActivity(new android.content.Intent(android.provider.Settings.ACTION_SETTINGS)); } catch (Exception e2) { Toast.makeText(this, "Réglages Android introuvables", Toast.LENGTH_SHORT).show(); } }
+        });
+        cnx.addView(netBtn); cnx.addView(testBtn); cnx.addView(scanBtn); cnx.addView(adbBtn); cnx.addView(host); cnx.addView(port); cnx.addView(user); cnx.addView(pw); cnx.addView(tlsSw); cnx.addView(forget);
         TextView n = new TextView(this);
         n.setText("Dans HamRadioLink (1.36 ou plus pour Internet) : bouton Serveur > Télécommande Android (même port, identifiant et mot de passe). Par Internet : cochez TLS et utilisez le port TLS (7822).\n\nPhoneHamRadioLink " + versionName() + " @F5PBG 2026");
         n.setTextSize(12);

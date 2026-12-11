@@ -1,5 +1,12 @@
 # Historique des versions
 
+## 1.10 — 2026-12-11
+
+- **Verrouillage** : la touche marche/arrêt (rond rouge) reste utilisable quand l'application est verrouillée (confirmation « Couper l'application ? » conservée) ; le verrou est mémorisé et revient après un redémarrage.
+- Réglages : bouton « Débogage sans fil (options développeur) » (ouvre les options pour les développeurs d'Android).
+- **Nouvelle icône** : miniature de l'affichage de l'application, indicatif F5PBG à la place de la fréquence, S-mètre dessous (app/src/main/res/drawable/ic_launcher.png ; ancienne version vectorielle dans _hors-github/ic_launcher-vecteur.xml).
+- versionCode 17.
+
 ## 1.09 — 2026-12-10
 
 - **Recherche automatique quand la liaison est perdue** (plus de 15 s, réseau « LAN » seulement, au plus toutes les 2 min, pas après un refus de mot de passe) : découverte par diffusion UDP (« HRL? », port 7823 ; HamRadioLink 1.97 ou plus), sinon balayage TCP des ports 7820 à 7829 du réseau local. Un seul serveur trouvé : réglages LAN mis à jour et liaison relancée ; plusieurs : message « Plusieurs HamRadioLink trouvés ».

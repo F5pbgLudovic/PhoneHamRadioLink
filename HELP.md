@@ -10,6 +10,7 @@
    Option : **Test connection** button: checks address, port, TLS, HamRadioLink answer and password, and tells the likely cause on failure (port closed on the router, wrong port, TLS box, password).
    Option : **Search HamRadioLink** button: finds the server automatically (ports 7800-7899 of the typed address, 7820-7829 on the local network) and fills in address, port and TLS.
    Option : If the link is lost on the LAN network, the app searches the local network for HamRadioLink by itself (UDP broadcast, or ports 7820-7829) and updates the settings if exactly one is found.
+   Option : **Débogage sans fil (options développeur)** button: opens Android developer options (to work over wifi with a PC).
    **LAN (local) / WAN (Internet) network** button: one click switches address, port and TLS, remembered for each network.
 3. **Receive audio**: in HamRadioLink, right-click the volume (AF) knob > choose the radio's sound card. **Transmit**: right-click PTT > transmit sound card of that radio.
 
@@ -18,7 +19,7 @@
 - Menus that would open on the PC are shown as a list on the phone.
 - **Finger held** (0.4 s, without moving): the press is sent at once and held until the finger lifts, which scrolls the frequency with HamRadioLink **1.38** tuning arrows; no effect if the "long press = right click" option is on.
 - **Left bar**: radio key (choose among the radios open in HamRadioLink), **Son** (sound) on/off, **Réglages** (settings), link status, **round power icon** = quit the app (confirmation), **PTT** (hold to transmit).
-- **Lock**: long press the radio key > *Verrouiller l'application* (lock). Everything is then ignored (image, PTT, sound, settings, quit, Back key); the key turns orange; **long press it to unlock**. The lock is remembered.
+- **Lock**: long press the radio key > *Verrouiller l'application* (lock). Everything is then ignored (image, PTT, sound, settings, Back key) except the **round power symbol**, which stays active (with confirmation); the key turns orange; **long press it to unlock**. The lock is remembered.
 - **Sound with the screen off**: a foreground service (notification with a Stop button) keeps the link and the audio; the picture stops in the background and PTT is released.
 
 ## Updates

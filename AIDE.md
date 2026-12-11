@@ -10,6 +10,7 @@ Télécommande **Android** de [HamRadioLink](https://github.com/F5pbgLudovic/Ham
    Option : Bouton **Tester la connexion** : vérifie l'adresse, le port, le TLS, la réponse de HamRadioLink et le mot de passe, et indique la cause en cas d'échec (port fermé sur la box, mauvais port, case TLS, mot de passe).
    Option : Bouton **Rechercher HamRadioLink** : trouve automatiquement le serveur (ports 7800-7899 de l'adresse saisie, 7820-7829 sur le réseau local) et reporte adresse, port et TLS.
    Option : Si la liaison est perdue en réseau LAN, l'appli cherche seule HamRadioLink sur le réseau local (diffusion UDP, ou ports 7820-7829) et met les réglages à jour s'il n'y en a qu'un.
+   Option : Bouton **Débogage sans fil (options développeur)** : ouvre les options pour les développeurs d'Android (pour travailler par le wifi avec un PC).
    Bouton **Réseau LAN (local) / WAN (internet)** : un clic change d'adresse, de port et de TLS, mémorisés pour chaque réseau.
 3. **Son de réception** : dans HamRadioLink, clic droit sur le bouton de volume (AF) > choisir la carte son du poste. **Émission** : clic droit sur PTT > carte son d'émission de ce poste.
 
@@ -18,7 +19,7 @@ Télécommande **Android** de [HamRadioLink](https://github.com/F5pbgLudovic/Ham
 - Les menus qui s'ouvriraient sur le PC s'affichent en liste sur le téléphone.
 - **Doigt maintenu** (0,4 s, sans bouger) : l'appui est envoyé tout de suite et tenu jusqu'au lever du doigt, ce qui fait défiler la fréquence avec les flèches d'accord de HamRadioLink **1.38** ; sans effet si l'option « appui long = clic droit » est activée.
 - **Barre de gauche** : touche du poste (choix du poste ouvert dans HamRadioLink), **Son** actif/coupé, **Réglages**, état de la liaison, **sigle rond** = couper l'application (confirmation), **PTT** (maintenir pour émettre).
-- **Verrou** : appui long sur la touche du poste > *Verrouiller l'application*. Tout est alors ignoré (image, PTT, Son, Réglages, arrêt, touche Retour) ; la touche devient orange ; **appui long dessus = déverrouiller**. Le verrou est mémorisé.
+- **Verrou** : appui long sur la touche du poste > *Verrouiller l'application*. Tout est alors ignoré (image, PTT, Son, Réglages, touche Retour) sauf le **sigle rond marche/arrêt**, qui reste actif (avec confirmation) ; la touche devient orange ; **appui long dessus = déverrouiller**. Le verrou est mémorisé.
 - **Son écran éteint** : un service au premier plan (notification avec bouton Arrêter) garde la liaison et le son ; l'image est coupée en arrière-plan et le PTT relâché.
 
 ## Mise à jour
