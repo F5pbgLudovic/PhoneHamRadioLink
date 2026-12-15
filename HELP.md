@@ -1,6 +1,6 @@
 # PhoneHamRadioLink 1.05 — help (English) — @F5PBG 2026
 
-**Android** remote control for [HamRadioLink](https://github.com/F5pbgLudovic/HamRadioLink) (1.34 or later, download from https://github.com/F5pbgLudovic/HamRadioLink/releases/latest) over Wi-Fi: the radio front panel in landscape, receive audio, transmit. Tried on real radios: FT-2000 (receive), FTdx10 (receive and transmit).
+**Android** remote control for [HamRadioLink](https://github.com/F5pbgLudovic/HamRadioLink) (1.34 or later, download from https://github.com/F5pbgLudovic/HamRadioLink/releases/latest) over Wi-Fi: the radio front panel in landscape, receive audio, transmit. Tried on real radios: FT-2000 (receive), FTdx10 (receive and transmit). **Since 1.11**: when the radio chosen in HamRadioLink (2.05 or later) uses a smartphone (portrait) view, the phone screen switches to portrait, the panel fills the height and the button bar moves under the image; a landscape radio brings the landscape display back.
 
 ![Front panel](docs/face-avant.png)
 

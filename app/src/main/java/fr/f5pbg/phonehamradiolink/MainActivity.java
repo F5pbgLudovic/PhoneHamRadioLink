@@ -121,7 +121,7 @@ public class MainActivity extends Activity implements Net.Listener {
 
         view = new RemoteView(this);
         root.addView(view, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
-        setContentView(root);
+        setContentView(root); rootL = root; barL = bar;
 
         net = LinkService.get(this);
         net.audioOn = sound;
@@ -600,7 +600,35 @@ public class MainActivity extends Activity implements Net.Listener {
         });
     }
 
-    @Override public void onFrame(Bitmap b) { runOnUiThread(() -> view.setFrame(b)); }
+    // face en vue smartphone (image plus haute que large) : l'écran passe en portrait, la barre de touches se place sous l'image ; face paysage : retour au paysage
+    LinearLayout rootL, barL; boolean portraitUi;
+    void applyPortrait(boolean portrait) {
+        if (portrait == portraitUi || rootL == null || barL == null) return;
+        portraitUi = portrait; float d = getResources().getDisplayMetrics().density;
+        setRequestedOrientation(portrait ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        rootL.removeAllViews(); barL.setOrientation(portrait ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        for (int i = 0; i < barL.getChildCount(); i++) {
+            View c = barL.getChildAt(i); ViewGroup.LayoutParams lp0 = c.getLayoutParams();
+            if (!(lp0 instanceof LinearLayout.LayoutParams)) continue; LinearLayout.LayoutParams q = (LinearLayout.LayoutParams) lp0;
+            if (c == btnPtt || c == btnRadio || c == btnSound || c == btnSet || c == state) {
+                if (portrait) { q.width = 0; q.height = ViewGroup.LayoutParams.MATCH_PARENT; q.setMargins((int) (3 * d), 0, (int) (3 * d), 0); }
+                else { q.width = ViewGroup.LayoutParams.MATCH_PARENT; q.height = 0; q.setMargins(0, (int) (3 * d), 0, (int) (3 * d)); }
+                c.setLayoutParams(q);
+            }
+        }
+        if (portrait) {
+            rootL.setOrientation(LinearLayout.VERTICAL);
+            rootL.addView(view, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            rootL.addView(barL, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (int) (84 * d)));
+        } else {
+            rootL.setOrientation(LinearLayout.HORIZONTAL);
+            rootL.addView(barL, new LinearLayout.LayoutParams((int) (92 * d), ViewGroup.LayoutParams.MATCH_PARENT));
+            rootL.addView(view, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+        }
+        rootL.requestLayout();
+    }
+
+    @Override public void onFrame(Bitmap b) { runOnUiThread(() -> { applyPortrait(b.getHeight() > b.getWidth()); view.setFrame(b); }); }
 
     @Override public void onInfo(Map<String, String> m) {
         runOnUiThread(() -> {

@@ -1,5 +1,10 @@
 # Historique des versions
 
+## 1.11 — 2026-12-16
+
+- **Vue smartphone (portrait)** : quand HamRadioLink (2.05 ou plus) envoie une face plus haute que large (poste importé en portrait ou face pivotée en vue config), l'écran passe en portrait, la face remplit la hauteur et la barre de boutons (Poste, son, Réglages, marche/arrêt, PTT) se place sous l'image ; une face en paysage ramène l'affichage en paysage (MainActivity.applyPortrait). Affichage vérifié sur un téléphone en USB ; appuis tactiles non essayés ; libellés de la barre parfois coupés sur petit écran.
+- versionCode 18.
+
 ## 1.10 — 2026-12-11
 
 - **Verrouillage** : la touche marche/arrêt (rond rouge) reste utilisable quand l'application est verrouillée (confirmation « Couper l'application ? » conservée) ; le verrou est mémorisé et revient après un redémarrage.

@@ -1,6 +1,6 @@
 # PhoneHamRadioLink — LISEZMOI (démarrage rapide)
 
-Télécommande **Android** de **[HamRadioLink](https://github.com/F5pbgLudovic/HamRadioLink)** (1.34 ou plus) : la face avant du poste en paysage sur le téléphone, le son de réception, et l'émission (PTT maintenu + micro du téléphone), par Wi-Fi.
+Télécommande **Android** de **[HamRadioLink](https://github.com/F5pbgLudovic/HamRadioLink)** (1.34 ou plus) : la face avant du poste en paysage sur le téléphone, le son de réception, et l'émission (PTT maintenu + micro du téléphone), par Wi-Fi. **Depuis la 1.11** : si le poste choisi dans HamRadioLink (2.05 ou plus) est en vue smartphone (portrait), l'écran du téléphone passe en portrait, la face remplit la hauteur et la barre de boutons se place sous l'image ; un poste en paysage ramène l'affichage en paysage.
 
 1. Sur le PC : HamRadioLink > bouton **Serveur** > case **Télécommande Android** ; port (7820) et mot de passe (6 caractères au moins).
 2. Sur le téléphone : installer l'APK de la dernière *release*, ouvrir l'appli, **Réglages > Cnx à HRlink** : adresse du PC (ou nom Internet), port, identifiant (facultatif), mot de passe ; par Internet : case **TLS** et port TLS (7822).

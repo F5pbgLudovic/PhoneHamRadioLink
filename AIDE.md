@@ -1,6 +1,6 @@
 # PhoneHamRadioLink 1.05 — aide (français) — @F5PBG 2026
 
-Télécommande **Android** de [HamRadioLink](https://github.com/F5pbgLudovic/HamRadioLink) (1.34 ou plus, à télécharger sur https://github.com/F5pbgLudovic/HamRadioLink/releases/latest) par Wi-Fi : face avant du poste en paysage, son de réception, émission. Essais en réel : FT-2000 (réception), FTdx10 (réception et émission).
+Télécommande **Android** de [HamRadioLink](https://github.com/F5pbgLudovic/HamRadioLink) (1.34 ou plus, à télécharger sur https://github.com/F5pbgLudovic/HamRadioLink/releases/latest) par Wi-Fi : face avant du poste en paysage, son de réception, émission. Essais en réel : FT-2000 (réception), FTdx10 (réception et émission). **Depuis la 1.11** : si le poste choisi dans HamRadioLink (2.05 ou plus) est en vue smartphone (portrait), l'écran du téléphone passe en portrait, la face remplit la hauteur et la barre de boutons se place sous l'image ; un poste en paysage ramène l'affichage en paysage.
 
 ![Face avant](docs/face-avant.png)
 

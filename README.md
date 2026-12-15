@@ -2,7 +2,7 @@ README EN: puce non trouvée # PhoneHamRadioLink — par F5PBG, 2026
 
 *[English version below](#english)*
 
-**PhoneHamRadioLink** est une application **Android** qui télécommande **[HamRadioLink](https://github.com/F5pbgLudovic/HamRadioLink)** (version 1.34 ou plus) par Wi-Fi : elle affiche **en paysage la face avant du poste** (FT-2000, FTdx10…), rejoue vos touchers sur les vrais boutons, apporte le **son de réception** et permet d'**émettre** (PTT maintenu + micro du téléphone).
+**PhoneHamRadioLink** est une application **Android** qui télécommande **[HamRadioLink](https://github.com/F5pbgLudovic/HamRadioLink)** (version 1.34 ou plus) par Wi-Fi : elle affiche **en paysage la face avant du poste** (FT-2000, FTdx10…), rejoue vos touchers sur les vrais boutons, apporte le **son de réception** et permet d'**émettre** (PTT maintenu + micro du téléphone). **Depuis la 1.11** : si le poste choisi dans HamRadioLink (2.05 ou plus) est en vue smartphone (portrait), l'écran du téléphone passe en portrait, la face remplit la hauteur et la barre de boutons se place sous l'image ; un poste en paysage ramène l'affichage en paysage.
 
 ![Face avant en paysage](docs/face-avant.png)
 
@@ -40,7 +40,7 @@ Licence **GNU GPL v3** — voir [LICENSE](LICENSE) et [THIRD-PARTY-NOTICES.md](T
 <a id="english"></a>
 # PhoneHamRadioLink — by F5PBG, 2026
 
-**PhoneHamRadioLink** is an **Android** app that remote-controls **[HamRadioLink](https://github.com/F5pbgLudovic/HamRadioLink)** (version 1.34 or later) over Wi-Fi: it shows the **radio front panel in landscape** (FT-2000, FTdx10…), replays your touches on the real controls, brings the **receive audio** and lets you **transmit** (hold-to-talk PTT + phone microphone).
+**PhoneHamRadioLink** is an **Android** app that remote-controls **[HamRadioLink](https://github.com/F5pbgLudovic/HamRadioLink)** (version 1.34 or later) over Wi-Fi: it shows the **radio front panel in landscape** (FT-2000, FTdx10…), replays your touches on the real controls, brings the **receive audio** and lets you **transmit** (hold-to-talk PTT + phone microphone). **Since 1.11**: when the radio chosen in HamRadioLink (2.05 or later) uses a smartphone (portrait) view, the phone screen switches to portrait, the panel fills the height and the button bar moves under the image; a landscape radio brings the landscape display back.
 
 ![Front panel in landscape](docs/face-avant.png)
 
