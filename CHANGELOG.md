@@ -1,5 +1,13 @@
 # Historique des versions
 
+## 1.13 — 2026-12-16
+
+- Fenêtres annexes : un seul bouton **Fermer** (le bouton « Masquer » est supprimé) ; fermer sur le téléphone ferme aussi la fenêtre sur le PC.
+- **Vue zoomée** : un glissé immédiat déplace la vue ; appui bref = clic ; doigt maintenu 0,4 s sans bouger = saisit la commande (potentiomètre, curseur) que l'on peut ensuite faire glisser ; deux doigts = zoom / molette comme avant.
+- Fenêtres annexes : toutes les fenêtres ouvertes sur le PC s'affichent, même celles ouvertes avant la connexion.
+- Avec HamRadioLink 2.06 ou plus (côté PC, rien à changer dans l'application) : les listes des fenêtres défilent d'un doigt, les menus déroulants des organes et les listes déroulantes (préréglages de l'égaliseur) restent dans l'image à leur place au lieu d'une grande boîte de choix.
+- versionCode 20.
+
 ## 1.12 — 2026-12-16
 
 - **Fenêtres annexes du PC sur le téléphone** (panneau des mémoires, ampli, journal…) : la fenêtre qui s'ouvre sur le PC après la connexion s'affiche en plein écran sur le téléphone, touchers renvoyés au PC (HamRadioLink 2.0 ou plus ; protocole W/L/G/D/N/B). Boutons « Masquer » (cache sans fermer sur le PC) et « Fermer sur le PC ». Fenêtres déjà ouvertes à la connexion : non affichées d'office. Pas de saisie au clavier du téléphone dans ces fenêtres (pas encore).

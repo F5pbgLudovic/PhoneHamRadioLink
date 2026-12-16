@@ -15,8 +15,8 @@ import android.view.ViewConfiguration;
 /**
  * Affiche la face avant envoyée par le PC et transforme les touchers en ordres :
  *  - un doigt : clic (bref), glisser (potentiomètres, curseurs) ; appui long = clic droit de HamRadioLink (sur une flèche d'accord : appui continu), si l'option est activée ;
- *  - deux doigts qui s'écartent ou se rapprochent : zoom (jusqu'à x5) ; ensuite un doigt déplace la vue (le glisser de
- *    potentiomètre n'est plus possible tant que la vue est agrandie : utiliser la molette à deux doigts, ou revenir à x1) ;
+ *  - deux doigts qui s'écartent ou se rapprochent : zoom (jusqu'à x5) ; vue agrandie : un doigt qui glisse tout de suite déplace la vue ;
+ *    clic bref et appui long restent actifs ; un doigt posé sans bouger (0,4 s) saisit la commande : on peut ensuite la faire glisser (potentiomètre, curseur) ;
  *  - deux doigts qui glissent ensemble verticalement sans changer d'écart : molette.
  */
 class RemoteView extends View {
@@ -47,7 +47,7 @@ class RemoteView extends View {
     float x0, y0, lastX, lastY, d0, lastDist, lastFx, lastFy, acc;
     long lastMove;
     // doigt maintenu sans bouger (option clic droit coupée) : appui envoyé tout de suite, relâché au lever du doigt (flèches d accord : défilement)
-    final Runnable holdPress = new Runnable() { @Override public void run() { if (down && !sentDown && !multi && !panning && zoom <= 1.02f) { send(0, x0, y0, 0); sentDown = true; } } };
+    final Runnable holdPress = new Runnable() { @Override public void run() { if (down && !sentDown && !multi && !panning) { send(0, x0, y0, 0); sentDown = true; } } };
     final Runnable longPress = new Runnable() {
         @Override public void run() {
             if (longRight && down && !sentDown && !multi && !panning) { if (touch5) { send(5, x0, y0, 0); sentDown = true; } else { longDone = true; send(3, x0, y0, 0); } performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); }   // 5 = appui long : HamRadioLink 1.47+ décide (flèche d'accord = appui continu, ailleurs = clic droit)
@@ -189,7 +189,7 @@ class RemoteView extends View {
                 if (!sentDown && !panning) {
                     if (Math.hypot(e.getX() - x0, e.getY() - y0) < slop) return true;
                     h.removeCallbacks(longPress); h.removeCallbacks(holdPress);
-                    if (zoom > 1.02f) { panning = true; lastX = e.getX(); lastY = e.getY(); }
+                    if (zoom > 1.02f) { panning = true; lastX = e.getX(); lastY = e.getY(); }      // vue agrandie : glisser immédiat = déplacer la vue
                     else { send(0, x0, y0, 0); sentDown = true; }
                 }
                 if (panning) {

@@ -602,8 +602,8 @@ public class MainActivity extends Activity implements Net.Listener {
     }
 
     // ---------------------------------------------------------------- fenêtres annexes du PC (panneau des mémoires, ampli, journal…)
-    // HamRadioLink envoie l'image de chaque fenêtre ouverte sur le PC ; celles déjà ouvertes à la connexion ne s'affichent pas d'office,
-    // toute fenêtre qui s'ouvre ensuite s'affiche en plein écran ici (touchers renvoyés au PC). « Masquer » la cache sans la fermer sur le PC.
+    // HamRadioLink envoie l'image de chaque fenêtre ouverte sur le PC ; toutes s'affichent en plein écran ici, même celles déjà ouvertes à la connexion
+    // (touchers renvoyés au PC). « Fermer » ferme aussi la fenêtre sur le PC.
     final java.util.Map<String, RemoteView> winViews = new java.util.HashMap<>();
     final java.util.Map<String, android.app.Dialog> winDlgs = new java.util.HashMap<>();
     final java.util.Map<String, String> winTitles = new java.util.HashMap<>();
@@ -614,8 +614,7 @@ public class MainActivity extends Activity implements Net.Listener {
         runOnUiThread(() -> {
             for (String l : list.split("\n")) {
                 int i = l.indexOf('\t'); String id = i >= 0 ? l.substring(0, i) : l; if (id.isEmpty()) continue;
-                winTitles.put(id, i >= 0 ? l.substring(i + 1) : id);
-                if (!winBase) winSkip.add(id);
+                winTitles.put(id, i >= 0 ? l.substring(i + 1) : id);      // toutes les fenêtres ouvertes sur le PC s'affichent, y compris celles d'avant la connexion
             }
             winBase = true;
         });
@@ -642,15 +641,13 @@ public class MainActivity extends Activity implements Net.Listener {
             LinearLayout top = new LinearLayout(this); top.setOrientation(LinearLayout.HORIZONTAL); top.setGravity(android.view.Gravity.CENTER_VERTICAL);
             TextView tt = new TextView(this); String ti = winTitles.get(id); tt.setText(ti == null || ti.isEmpty() ? id : ti);
             tt.setTextColor(Color.rgb(200, 210, 225)); tt.setTextSize(15); tt.setSingleLine(true); tt.setPadding((int) (10 * d), 0, 0, 0);
-            Button hide = new Button(this); hide.setText("Masquer"); hide.setAllCaps(false);
-            Button close = new Button(this); close.setText("Fermer sur le PC"); close.setAllCaps(false);
+            Button close = new Button(this); close.setText("Fermer"); close.setAllCaps(false);      // un seul bouton : fermer ici ferme aussi la fenêtre sur le PC
             top.addView(tt, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            top.addView(hide); top.addView(close);
+            top.addView(close);
             box.addView(top, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             box.addView(v, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
             android.app.Dialog dlg = new android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
             dlg.setContentView(box); dlg.setCancelable(false);
-            hide.setOnClickListener(x -> { winSkip.add(id); closeWinDlg(id); });
             close.setOnClickListener(x -> { winSkip.add(id); net.closeWin(id); closeWinDlg(id); });
             winViews.put(id, v); winDlgs.put(id, dlg);
             dlg.show();
