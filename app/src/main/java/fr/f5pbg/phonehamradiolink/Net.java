@@ -39,6 +39,9 @@ class Net {
         void onMenu(String[] labels, boolean[] checked, boolean[] enabled);
         void onError(String s);
         void onKeyed(boolean keyed);
+        void onWinList(String list);                  // fenêtres annexes ouvertes sur le PC : « id \t titre » par ligne
+        void onWin(String id, Bitmap b);              // image d'une fenêtre annexe (mémoires, ampli, journal…)
+        void onWinGone(String id);                    // fenêtre fermée sur le PC
         boolean onTrust(String fingerprint);          // première connexion TLS : faire confiance à cette empreinte ? (appelé hors du fil de l'interface, bloquant)
         String getFp(String key);
         void setFp(String key, String fp);
@@ -104,6 +107,25 @@ class Net {
         b.put((byte) (delta >> 8)).put((byte) delta);
         send('T', b.array());
     }
+
+    static byte[] idPlus(String id, int extra) {
+        byte[] b = id.getBytes(StandardCharsets.UTF_8);
+        byte[] m = new byte[1 + b.length + extra];
+        m[0] = (byte) b.length; System.arraycopy(b, 0, m, 1, b.length);
+        return m;
+    }
+
+    /** Toucher dans une fenêtre annexe (même codage que touch(), précédé de l'identifiant de la fenêtre). */
+    void touchWin(String id, int act, float nx, float ny, int delta) {
+        byte[] m = idPlus(id, 11); int o = m.length - 11;
+        ByteBuffer b = ByteBuffer.wrap(m, o, 11).order(ByteOrder.LITTLE_ENDIAN);
+        b.put((byte) act).putFloat(nx).putFloat(ny);
+        m[o + 9] = (byte) (delta >> 8); m[o + 10] = (byte) delta;
+        send('N', m);
+    }
+
+    /** Ferme une fenêtre annexe sur le PC. */
+    void closeWin(String id) { byte[] m = idPlus(id, 1); m[m.length - 1] = 0; send('B', m); }
 
     void selectRadio(String key) { send('R', key.getBytes(StandardCharsets.UTF_8)); }
 
@@ -278,7 +300,18 @@ class Net {
                 ui.onState("Connecté — " + new String(d, StandardCharsets.UTF_8), true);
                 if (audioOn) send('A', new byte[]{1});
                 if (!videoOn) send('V', new byte[]{0});
+                send('W', new byte[]{1});          // fenêtres annexes du PC (mémoires, ampli…) envoyées au téléphone
                 break;
+            case 'L': ui.onWinList(new String(d, StandardCharsets.UTF_8)); break;
+            case 'D': ui.onWinGone(new String(d, StandardCharsets.UTF_8)); break;
+            case 'G': {
+                int l = d.length > 0 ? d[0] & 0xff : 0;
+                if (d.length > 1 + l) {
+                    Bitmap wb = BitmapFactory.decodeByteArray(d, 1 + l, d.length - 1 - l);
+                    if (wb != null) ui.onWin(new String(d, 1, l, StandardCharsets.UTF_8), wb);
+                }
+                break;
+            }
             case 'X':
                 fatal = true;
                 ui.onState(new String(d, StandardCharsets.UTF_8), false);

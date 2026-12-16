@@ -17,6 +17,7 @@ Télécommande **Android** de [HamRadioLink](https://github.com/F5pbgLudovic/Ham
 ## Utilisation
 - **Un doigt** : toucher = clic ; glisser = potentiomètres et curseurs ; **appui long = clic droit** (verrou d'un organe, menus). **Deux doigts, glisser vertical** = molette (fréquence, etc.).
 - Les menus qui s'ouvriraient sur le PC s'affichent en liste sur le téléphone.
+- **Fenêtres annexes** (panneau des mémoires, ampli, journal…) : une fenêtre qui s'ouvre sur le PC s'affiche en plein écran sur le téléphone (mêmes gestes) ; **Masquer** la cache seulement, **Fermer sur le PC** la ferme. Celles déjà ouvertes à la connexion ne s'affichent pas ; pas de clavier du téléphone dans ces fenêtres.
 - **Doigt maintenu** (0,4 s, sans bouger) : l'appui est envoyé tout de suite et tenu jusqu'au lever du doigt, ce qui fait défiler la fréquence avec les flèches d'accord de HamRadioLink **1.38** ; sans effet si l'option « appui long = clic droit » est activée.
 - **Barre de gauche** : touche du poste (choix du poste ouvert dans HamRadioLink), **Son** actif/coupé, **Réglages**, état de la liaison, **sigle rond** = couper l'application (confirmation), **PTT** (maintenir pour émettre).
 - **Verrou** : appui long sur la touche du poste > *Verrouiller l'application*. Tout est alors ignoré (image, PTT, Son, Réglages, touche Retour) sauf le **sigle rond marche/arrêt**, qui reste actif (avec confirmation) ; la touche devient orange ; **appui long dessus = déverrouiller**. Le verrou est mémorisé.

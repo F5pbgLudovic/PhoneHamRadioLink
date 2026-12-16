@@ -7,7 +7,7 @@ README EN: puce non trouvée # PhoneHamRadioLink — par F5PBG, 2026
 ![Face avant en paysage](docs/face-avant.png)
 
 ## Fonctions
-- **Face avant fidèle** : l'image de la fenêtre HamRadioLink du poste affiché ; un doigt = clic / glisser (potentiomètres) ; appui long = clic droit (verrouille un organe ; sur une flèche d'accord = appui continu, HamRadioLink 1.47+) ; **deux doigts, glisser vertical = molette** (fréquence…). Les menus qui s'ouvriraient sur le PC s'affichent en liste sur le téléphone.
+- **Face avant fidèle** : l'image de la fenêtre HamRadioLink du poste affiché ; un doigt = clic / glisser (potentiomètres) ; appui long = clic droit (verrouille un organe ; sur une flèche d'accord = appui continu, HamRadioLink 1.47+) ; **deux doigts, glisser vertical = molette** (fréquence…). Les menus qui s'ouvriraient sur le PC s'affichent en liste sur le téléphone ; les **fenêtres annexes** (mémoires, ampli, journal…) qui s'ouvrent sur le PC s'affichent en plein écran sur le téléphone (1.12).
 - **Son de réception** de la carte son du poste, en continu, **écran éteint** grâce à un service au premier plan (notification avec bouton Arrêter).
 - **Émission** : bouton **PTT** à maintenir + micro du téléphone vers la carte son d'émission du poste. Le PTT est **relâché** si le téléphone ne renouvelle plus l'appui (1,2 s), si la liaison tombe, si l'appli quitte l'écran ou si le serveur s'arrête.
 - **Verrou** : appui long sur la touche du poste ; tout est ignoré (image, PTT, son, réglages, touche Retour) sauf le sigle rond marche/arrêt (qui reste actif, avec confirmation) jusqu'au déverrouillage par un nouvel appui long. **Sigle rond** = couper l'application (avec confirmation).
@@ -45,7 +45,7 @@ Licence **GNU GPL v3** — voir [LICENSE](LICENSE) et [THIRD-PARTY-NOTICES.md](T
 ![Front panel in landscape](docs/face-avant.png)
 
 ## Features
-- **Faithful front panel**: the picture of the HamRadioLink window of the displayed radio; one finger = click / drag (knobs); long press = right click (locks a control; on a tuning arrow = continuous press, HamRadioLink 1.47+); **two fingers, vertical drag = mouse wheel** (frequency…). Menus that would open on the PC are shown as a list on the phone.
+- **Faithful front panel**: the picture of the HamRadioLink window of the displayed radio; one finger = click / drag (knobs); long press = right click (locks a control; on a tuning arrow = continuous press, HamRadioLink 1.47+); **two fingers, vertical drag = mouse wheel** (frequency…). Menus that would open on the PC are shown as a list on the phone; **side windows** (memories, amplifier, log…) opened on the PC are shown full screen on the phone (1.12).
 - **Receive audio** from the radio's sound card, continuously, **screen off** thanks to a foreground service (notification with a Stop button).
 - **Transmit**: hold-to-talk **PTT** button + phone microphone to the radio's transmit sound card. PTT is **released** if the phone stops renewing the press (1.2 s), if the link drops, if the app leaves the screen or if the server stops.
 - **Lock**: long press the radio key; everything is ignored (picture, PTT, sound, settings, Back key; the round power icon stays active) until a new long press unlocks it. **Round power icon** = quit the app (with confirmation).

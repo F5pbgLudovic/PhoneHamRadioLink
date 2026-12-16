@@ -1,5 +1,10 @@
 # Historique des versions
 
+## 1.12 — 2026-12-16
+
+- **Fenêtres annexes du PC sur le téléphone** (panneau des mémoires, ampli, journal…) : la fenêtre qui s'ouvre sur le PC après la connexion s'affiche en plein écran sur le téléphone, touchers renvoyés au PC (HamRadioLink 2.0 ou plus ; protocole W/L/G/D/N/B). Boutons « Masquer » (cache sans fermer sur le PC) et « Fermer sur le PC ». Fenêtres déjà ouvertes à la connexion : non affichées d'office. Pas de saisie au clavier du téléphone dans ces fenêtres (pas encore).
+- versionCode 19.
+
 ## 1.11 — 2026-12-16
 
 - **Vue smartphone (portrait)** : quand HamRadioLink (2.05 ou plus) envoie une face plus haute que large (poste importé en portrait ou face pivotée en vue config), l'écran passe en portrait, la face remplit la hauteur et la barre de boutons (Poste, son, Réglages, marche/arrêt, PTT) se place sous l'image ; une face en paysage ramène l'affichage en paysage (MainActivity.applyPortrait). Affichage vérifié sur un téléphone en USB ; appuis tactiles non essayés ; libellés de la barre parfois coupés sur petit écran.

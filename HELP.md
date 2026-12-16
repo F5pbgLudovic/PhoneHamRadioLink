@@ -17,6 +17,7 @@
 ## Use
 - **One finger**: tap = click; drag = knobs and sliders; **long press = right click** (lock a control, menus). **Two fingers, vertical drag** = mouse wheel (frequency, etc.).
 - Menus that would open on the PC are shown as a list on the phone.
+- **Side windows** (memory panel, amplifier, log…): a window that opens on the PC is shown full screen on the phone (same gestures); **Masquer** only hides it, **Fermer sur le PC** closes it. Windows already open at connection are not shown; no phone keyboard in these windows.
 - **Finger held** (0.4 s, without moving): the press is sent at once and held until the finger lifts, which scrolls the frequency with HamRadioLink **1.38** tuning arrows; no effect if the "long press = right click" option is on.
 - **Left bar**: radio key (choose among the radios open in HamRadioLink), **Son** (sound) on/off, **Réglages** (settings), link status, **round power icon** = quit the app (confirmation), **PTT** (hold to transmit).
 - **Lock**: long press the radio key > *Verrouiller l'application* (lock). Everything is then ignored (image, PTT, sound, settings, Back key) except the **round power symbol**, which stays active (with confirmation); the key turns orange; **long press it to unlock**. The lock is remembered.

@@ -46,6 +46,9 @@ public class LinkService extends Service {
                 @Override public void onInfo(Map<String, String> m) { lastInfo = m; Net.Listener t = target; if (t != null) t.onInfo(m); }
                 @Override public void onMenu(String[] l, boolean[] c, boolean[] e) { Net.Listener t = target; if (t != null) t.onMenu(l, c, e); }
                 @Override public void onError(String s) { Net.Listener t = target; if (t != null) t.onError(s); }
+                @Override public void onWinList(String s) { Net.Listener t = target; if (t != null) t.onWinList(s); }
+                @Override public void onWin(String id, Bitmap b) { Net.Listener t = target; if (t != null) t.onWin(id, b); }
+                @Override public void onWinGone(String id) { Net.Listener t = target; if (t != null) t.onWinGone(id); }
                 @Override public void onKeyed(boolean k) { Net.Listener t = target; if (t != null) t.onKeyed(k); }
             });
         }

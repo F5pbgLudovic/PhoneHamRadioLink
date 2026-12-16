@@ -597,6 +597,63 @@ public class MainActivity extends Activity implements Net.Listener {
             state.setText(c ? "● connecté" : s);
             state.setTextColor(c ? Color.rgb(70, 224, 112) : Color.rgb(255, 180, 60));
             if (!c) { view.setStatus(s); keyed = false; pttOn = false; pttHandler.removeCallbacks(pttTick); refreshPttLabel(); } else view.setOnline();
+            if (!c) { winBase = false; winSkip.clear(); for (String id : new java.util.ArrayList<>(winDlgs.keySet())) closeWinDlg(id); }   // à la reconnexion, la 1re liste reçue sert de référence
+        });
+    }
+
+    // ---------------------------------------------------------------- fenêtres annexes du PC (panneau des mémoires, ampli, journal…)
+    // HamRadioLink envoie l'image de chaque fenêtre ouverte sur le PC ; celles déjà ouvertes à la connexion ne s'affichent pas d'office,
+    // toute fenêtre qui s'ouvre ensuite s'affiche en plein écran ici (touchers renvoyés au PC). « Masquer » la cache sans la fermer sur le PC.
+    final java.util.Map<String, RemoteView> winViews = new java.util.HashMap<>();
+    final java.util.Map<String, android.app.Dialog> winDlgs = new java.util.HashMap<>();
+    final java.util.Map<String, String> winTitles = new java.util.HashMap<>();
+    final java.util.Set<String> winSkip = new java.util.HashSet<>();
+    boolean winBase;
+
+    @Override public void onWinList(String list) {
+        runOnUiThread(() -> {
+            for (String l : list.split("\n")) {
+                int i = l.indexOf('\t'); String id = i >= 0 ? l.substring(0, i) : l; if (id.isEmpty()) continue;
+                winTitles.put(id, i >= 0 ? l.substring(i + 1) : id);
+                if (!winBase) winSkip.add(id);
+            }
+            winBase = true;
+        });
+    }
+
+    @Override public void onWinGone(String id) { runOnUiThread(() -> { winSkip.remove(id); closeWinDlg(id); }); }
+
+    void closeWinDlg(String id) {
+        RemoteView v = winViews.remove(id); android.app.Dialog dl = winDlgs.remove(id);
+        if (v != null) v.sender = null;
+        if (dl != null) { try { dl.dismiss(); } catch (Exception e) { } immersive(); }
+    }
+
+    @Override public void onWin(String id, Bitmap b) {
+        runOnUiThread(() -> {
+            RemoteView v = winViews.get(id);
+            if (v != null) { v.setFrame(b); return; }
+            if (!winBase || locked || winSkip.contains(id)) return;
+            v = new RemoteView(this); v.longRight = view.longRight; v.touch5 = view.touch5;
+            v.sender = (act, nx, ny, dl) -> net.touchWin(id, act, nx, ny, dl);
+            v.setFrame(b);
+            float d = getResources().getDisplayMetrics().density;
+            LinearLayout box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL); box.setBackgroundColor(Color.rgb(12, 15, 21));
+            LinearLayout top = new LinearLayout(this); top.setOrientation(LinearLayout.HORIZONTAL); top.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            TextView tt = new TextView(this); String ti = winTitles.get(id); tt.setText(ti == null || ti.isEmpty() ? id : ti);
+            tt.setTextColor(Color.rgb(200, 210, 225)); tt.setTextSize(15); tt.setSingleLine(true); tt.setPadding((int) (10 * d), 0, 0, 0);
+            Button hide = new Button(this); hide.setText("Masquer"); hide.setAllCaps(false);
+            Button close = new Button(this); close.setText("Fermer sur le PC"); close.setAllCaps(false);
+            top.addView(tt, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            top.addView(hide); top.addView(close);
+            box.addView(top, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            box.addView(v, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            android.app.Dialog dlg = new android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+            dlg.setContentView(box); dlg.setCancelable(false);
+            hide.setOnClickListener(x -> { winSkip.add(id); closeWinDlg(id); });
+            close.setOnClickListener(x -> { winSkip.add(id); net.closeWin(id); closeWinDlg(id); });
+            winViews.put(id, v); winDlgs.put(id, dlg);
+            dlg.show();
         });
     }
 
